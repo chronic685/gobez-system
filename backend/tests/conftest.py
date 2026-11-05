@@ -39,6 +39,27 @@ TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=TEST_
 DEMO_PASSWORD = "password123"
 
 
+@pytest.fixture(autouse=True)
+def _rate_limiting_off_by_default():
+    """The suite logs in and signs up far more than 10 times a minute from one
+    (fake) address, so the limiter is off unless a test asks for it with the
+    `rate_limiting_on` fixture."""
+    import security
+    security.limiter.enabled = False
+    yield
+    security.limiter.enabled = True
+    security.limiter.reset()
+
+
+@pytest.fixture()
+def rate_limiting_on():
+    import security
+    security.limiter.reset()
+    security.limiter.enabled = True
+    yield security
+    security.limiter.reset()
+
+
 @pytest.fixture()
 def db_session():
     database.Base.metadata.create_all(bind=TEST_ENGINE)

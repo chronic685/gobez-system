@@ -142,8 +142,10 @@ in, same as before.
 
 By default every login is good for 7 days and is signed with an insecure
 development secret printed as a warning in the server's console — see
-"Deploying it" below for setting a real one before this runs anywhere
-other than your own machine.
+"Production settings" below for setting a real one before this runs
+anywhere other than your own machine. Logins and signups are also
+rate-limited per IP (10 a minute by default), so hammering the login form
+shows "Too many attempts… wait a minute" until the minute is up.
 
 API docs (auto-generated): `http://localhost:8000/docs`
 
@@ -308,10 +310,29 @@ of only on your own machine. To use it:
 Render's free tier is enough to try this; it sleeps after inactivity and
 has real limits, so a real pilot cohort should move to a paid plan before
 launch. Deploying anywhere else that can run a Python web service and give
-you a Postgres connection string works the same way — set `DATABASE_URL`
-and `JWT_SECRET` as environment variables, run `alembic upgrade head` from
+you a Postgres connection string works the same way — set `DATABASE_URL`,
+`JWT_SECRET` and `ENV=production` as environment variables (see "Production
+settings" below), run `alembic upgrade head` from
 `backend/` as part of each deploy, then
 `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+
+## Production settings
+
+All configuration is environment variables; the defaults are meant for local
+development. `render.yaml` sets the first two for you.
+
+| Variable | What it does |
+|---|---|
+| `ENV` | Set to `production` on a real deploy. The app then **refuses to start** if `JWT_SECRET` is missing (or is the published dev default), and refuses `*` as a CORS origin, so a deploy can't silently run on the insecure dev settings. Anything else is development. |
+| `JWT_SECRET` | Long random string that signs every login token (`openssl rand -hex 32`). Anyone who knows it can forge a login for any user, including the admin. |
+| `ALLOWED_ORIGINS` | Comma-separated list of other websites allowed to call the API from a browser, e.g. `https://app.example.com`. Default: localhost only. The bundled frontend is served by the app itself (same origin) and needs no entry, so leave this unset unless a separate site must call the API. |
+| `TRUSTED_PROXY_HOPS` | How many reverse proxies sit in front of the app (Render: 1). The rate limiter then takes each visitor's address from the proxy-appended end of `X-Forwarded-For`. **If you deploy behind a proxy and leave this at 0, every visitor shares one login budget.** Don't set it higher than the real number of proxies, or clients can fake their address. |
+| `LOGIN_RATE_LIMIT`, `SIGNUP_RATE_LIMIT` | Per-IP limits on `POST /auth/login` and `POST /auth/signup`. Default `10/minute` each. A whole classroom behind one school router shares one address, so raise `SIGNUP_RATE_LIMIT` if a class signs up together. |
+
+Every response also carries `X-Content-Type-Options: nosniff` and
+`X-Frame-Options: DENY`. The rate-limit counters live in the app's memory:
+fine for one web process, but with several workers or instances each counts
+on its own (point slowapi at Redis if you scale out).
 
 **Changing the data model later:** edit `models.py`, then from `backend/`
 run `alembic revision --autogenerate -m "describe the change"`, read the

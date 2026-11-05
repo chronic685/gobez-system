@@ -24,16 +24,24 @@ from database import get_db
 
 # In production this MUST be set to a long random value (e.g. `openssl rand
 # -hex 32`) via the JWT_SECRET environment variable -- every token is
-# forgeable by anyone who knows the secret. The fallback below only exists
-# so the prototype still runs with zero setup on a laptop; it prints a
-# loud warning so it's never mistaken for a safe default in a real deploy.
+# forgeable by anyone who knows the secret. The dev fallback below only
+# exists so the prototype still runs with zero setup on a laptop. When
+# ENV=production the app refuses to start without a real secret, so a deploy
+# can never silently run on the publicly-known dev one.
+DEV_JWT_SECRET = "dev-only-insecure-secret-do-not-use-in-production"
 JWT_SECRET = os.environ.get("JWT_SECRET")
-if not JWT_SECRET:
-    JWT_SECRET = "dev-only-insecure-secret-do-not-use-in-production"
+if os.environ.get("ENV", "").strip().lower() == "production":
+    if not JWT_SECRET or JWT_SECRET == DEV_JWT_SECRET:
+        raise RuntimeError(
+            "JWT_SECRET must be set to a long random value when ENV=production "
+            "(e.g. `openssl rand -hex 32`). Refusing to start with the insecure dev default."
+        )
+elif not JWT_SECRET:
+    JWT_SECRET = DEV_JWT_SECRET
     print(
         "WARNING: JWT_SECRET is not set -- using an insecure development "
-        "default. Set the JWT_SECRET environment variable before deploying "
-        "this anywhere real."
+        "default. Set the JWT_SECRET environment variable (and ENV=production) "
+        "before deploying this anywhere real."
     )
 JWT_ALGORITHM = "HS256"
 TOKEN_LIFETIME = timedelta(days=7)

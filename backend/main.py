@@ -18,11 +18,13 @@ Docs:
 """
 from pathlib import Path
 
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy.orm import Session
 
+import security
 import models
 import schemas
 import assessment
@@ -38,9 +40,18 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 # (run `alembic upgrade head` once, and again after pulling a new migration).
 
 app = FastAPI(title="Gobez Systems Prototype")
+# CORS: only the origins listed in ALLOWED_ORIGINS (default: localhost). The
+# bundled frontend is same-origin and doesn't need CORS at all. Auth uses a
+# Bearer header, not cookies, so credentials are not enabled.
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+    CORSMiddleware,
+    allow_origins=security.allowed_origins(),
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+app.add_middleware(security.SecurityHeadersMiddleware)
+app.state.limiter = security.limiter
+app.add_exception_handler(RateLimitExceeded, security.rate_limit_handler)
 app.include_router(admin.router)
 app.include_router(school_admin.router)
 
@@ -48,7 +59,8 @@ app.include_router(school_admin.router)
 # ---------- Auth ----------
 
 @app.post("/auth/signup", response_model=schemas.TokenOut)
-def signup(body: schemas.SignupIn, db: Session = Depends(get_db)):
+@security.limiter.limit(security.SIGNUP_RATE_LIMIT)
+def signup(request: Request, body: schemas.SignupIn, db: Session = Depends(get_db)):
     if body.role not in ("student", "facilitator", "parent"):
         raise HTTPException(
             400,
@@ -97,7 +109,8 @@ def signup(body: schemas.SignupIn, db: Session = Depends(get_db)):
 
 
 @app.post("/auth/login", response_model=schemas.TokenOut)
-def login(body: schemas.LoginIn, db: Session = Depends(get_db)):
+@security.limiter.limit(security.LOGIN_RATE_LIMIT)
+def login(request: Request, body: schemas.LoginIn, db: Session = Depends(get_db)):
     user = db.query(models.User).filter_by(email=body.email).first()
     if user is None or user.hashed_password is None or not verify_password(body.password, user.hashed_password):
         raise HTTPException(401, "Incorrect email or password.")

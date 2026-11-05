@@ -36,5 +36,24 @@ services:
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
+      # With ENV=production the app refuses to start unless JWT_SECRET is set
+      # (it is, above) and refuses a "*" CORS origin. See README "Production settings".
+      - key: ENV
+        value: production
+      # Render's load balancer sits in front of the app. Tell the rate limiter to
+      # take the client's address from the proxy-appended end of X-Forwarded-For;
+      # without this every visitor would share one login-attempt budget.
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      # Per-IP limits on the auth endpoints. Signup is higher because a whole
+      # class behind one school router shares a single address.
+      - key: LOGIN_RATE_LIMIT
+        value: 10/minute
+      - key: SIGNUP_RATE_LIMIT
+        value: 30/minute
+      # ALLOWED_ORIGINS is deliberately not set: the frontend is served by this
+      # same service (same origin), so no cross-origin access is needed. Add it
+      # (comma-separated, e.g. https://app.example.com) only if another site
+      # must call this API from a browser.
       - key: PYTHON_VERSION
         value: "3.11.9"
