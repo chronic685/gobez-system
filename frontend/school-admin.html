@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -41,7 +41,7 @@
 <body>
 <header>
   <h1>Gobez School Admin</h1>
-  <p class="sub">Manage your own school's users and cohorts. Requires a school admin account, which the platform admin creates for you (it can't be self-signed-up). <a class="linklike" href="/">Student/facilitator app â†’</a> Â· <a class="linklike" href="/admin.html">Platform admin â†’</a></p>
+  <p class="sub">Manage your own school's users and cohorts. Requires a school admin account, which the platform admin creates for you (it can't be self-signed-up). <a class="linklike" href="/">Student/facilitator app →</a> · <a class="linklike" href="/admin.html">Platform admin →</a></p>
   <div id="login-bar" class="adminbar">
     <input type="email" id="sa-email" placeholder="School admin email">
     <input type="password" id="sa-password" placeholder="Password">
@@ -50,6 +50,10 @@
   <div id="whoami-bar" class="whoami" style="display:none">
     <span id="whoami-text"></span>
     <button id="logout-btn">Log out</button>
+  </div>
+  <div id="search-bar" class="adminbar" style="display:none;margin-top:10px">
+    <input type="text" id="search-q" placeholder="Search people at your school and courses…" maxlength="100">
+    <button id="search-btn">Search</button>
   </div>
   <p class="quiet" id="sa-status"></p>
 </header>
@@ -100,6 +104,7 @@ document.getElementById("logout-btn").onclick = () => {
   try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
   loginBar.style.display = "flex";
   whoamiBar.style.display = "none";
+  document.getElementById("search-bar").style.display = "none";
   app.innerHTML = `<p class="quiet">Log in with a school admin account above to begin.</p>`;
 };
 
@@ -109,8 +114,40 @@ async function enterDashboard() {
   loginBar.style.display = "none";
   whoamiBar.style.display = "flex";
   whoamiText.textContent = `Logged in as ${ME.name} (school admin)`;
+  document.getElementById("search-bar").style.display = "flex";
   await renderDashboard();
 }
+
+async function runSearch() {
+  const q = document.getElementById("search-q").value.trim();
+  if (!q) return;
+  app.innerHTML = "<p class='quiet'>Searching…</p>";
+  let r;
+  try {
+    r = await api("/school-admin/search?q=" + encodeURIComponent(q));
+  } catch (e) {
+    app.innerHTML = `<div class="card"><p class="result fail">${esc(e.message)}</p></div>`;
+    return;
+  }
+  let html = `<p><a class="linklike" onclick="renderDashboard()">&larr; Back to your school</a></p>
+    <div class="card"><p class="module-title">People at your school matching “${esc(q)}”</p>`;
+  if (r.users.length === 0) html += `<p class="quiet">No matching people at your school.</p>`;
+  r.users.forEach(u => {
+    html += `<div class="row"><div><strong>${esc(u.name)}</strong><br>
+      <span class="quiet">${esc(u.email)}${u.role === "student" ? " · " + (u.cohort_id ? "cohort " + u.cohort_id : "no cohort") : ""}</span></div>
+      <span class="pill ${esc(u.role)}">${esc(u.role.replace("_", " "))}</span></div>`;
+  });
+  html += `</div><div class="card"><p class="module-title">Courses matching “${esc(q)}”</p>`;
+  if (r.courses.length === 0) html += `<p class="quiet">No matching courses.</p>`;
+  r.courses.forEach(c => {
+    html += `<div class="row"><div><strong>${esc(c.title)}</strong><br>
+      <span class="quiet">${esc(c.track)} · ${c.duration_weeks} weeks</span></div></div>`;
+  });
+  html += `</div>`;
+  app.innerHTML = html;
+}
+document.getElementById("search-btn").onclick = runSearch;
+document.getElementById("search-q").onkeydown = (e) => { if (e.key === "Enter") runSearch(); };
 (async function resume() {
   if (!TOKEN) return;
   try { await enterDashboard(); }
@@ -124,7 +161,7 @@ async function enterDashboard() {
 let allUsers = [], cohorts = [], roleFilter = "";
 
 async function renderDashboard(notice) {
-  app.innerHTML = "<p class='quiet'>Loading your schoolâ€¦</p>";
+  app.innerHTML = "<p class='quiet'>Loading your school…</p>";
   try {
     [allUsers, cohorts] = await Promise.all([api("/school-admin/users"), api("/school-admin/cohorts")]);
   } catch (e) {
@@ -154,11 +191,11 @@ async function renderDashboard(notice) {
 
   html += `<div class="card">
     <p class="module-title">Cohorts</p>`;
-  if (cohorts.length === 0) html += `<p class="quiet">No cohorts yet â€” create one below.</p>`;
+  if (cohorts.length === 0) html += `<p class="quiet">No cohorts yet — create one below.</p>`;
   cohorts.forEach(c => {
     const n = students.filter(s => s.cohort_id === c.id).length;
     html += `<div class="row"><div><strong>Cohort ${c.id}</strong> <span class="quiet">${esc(c.track)}</span><br>
-      <span class="quiet">Facilitator: ${esc(c.facilitator_name || "none")} Â· ${n} student(s)</span></div></div>`;
+      <span class="quiet">Facilitator: ${esc(c.facilitator_name || "none")} · ${n} student(s)</span></div></div>`;
   });
   html += `</div>`;
 
@@ -179,8 +216,8 @@ async function renderDashboard(notice) {
   if (students.length === 0 || cohorts.length === 0) {
     html += `<p class="quiet">You need at least one student and one cohort at your school first.</p>`;
   } else {
-    html += `<select id="en-student">${opts(students, s => `${s.name} (${s.email})${s.cohort_id ? " â€” in " + (cohortName(s.cohort_id) || "a cohort") : ""}`)}</select>
-      <select id="en-cohort">${opts(cohorts, c => `Cohort ${c.id} â€” ${c.track} (${c.facilitator_name || "no facilitator"})`)}</select>
+    html += `<select id="en-student">${opts(students, s => `${s.name} (${s.email})${s.cohort_id ? " — in " + (cohortName(s.cohort_id) || "a cohort") : ""}`)}</select>
+      <select id="en-cohort">${opts(cohorts, c => `Cohort ${c.id} — ${c.track} (${c.facilitator_name || "no facilitator"})`)}</select>
       <div id="en-result"></div>
       <button class="primary" onclick="enrollStudent()">Enroll student</button>`;
   }
@@ -197,7 +234,7 @@ function renderUsers() {
   document.getElementById("user-list").innerHTML = shown.length === 0
     ? `<p class="quiet">No users with that role at your school.</p>`
     : shown.map(u => `<div class="row"><div><strong>${esc(u.name)}</strong><br>
-        <span class="quiet">${esc(u.email)}${u.role === "student" ? " Â· " + cohortLabel(u.cohort_id) : ""}</span></div>
+        <span class="quiet">${esc(u.email)}${u.role === "student" ? " · " + cohortLabel(u.cohort_id) : ""}</span></div>
         <span class="pill ${esc(u.role)}">${esc(u.role.replace("_", " "))}</span></div>`).join("");
 }
 

@@ -1,13 +1,16 @@
 // Gobez Systems service worker — makes the app installable and keeps the
 // app shell (the page itself) working on a weak or dropped connection,
 // per the System Design Plan's "works on an intermittent connection"
-// requirement. API data is always fetched fresh when possible; only the
-// last-seen copy is used as a fallback when the network fails.
+// requirement. The page itself is cached; public course content is
+// network-first with an offline fallback; personal/privileged API calls
+// (progress, auth, admin, facilitator) always go straight to the network.
 
-// Bumped to v2 so devices that cached the old index.html pick up the new
-// signup form (the shell is cache-first, so an unchanged name would never refresh).
-const SHELL_CACHE = "gobez-shell-v2";
-const DATA_CACHE = "gobez-data-v1";
+// Cache names are bumped whenever caching rules change. The activate handler
+// deletes every cache not named here, which also purges stale per-user API
+// responses (e.g. an old /me/progress) that earlier versions stored.
+// v3: /me/ and /facilitator/ are now network-only (see BYPASS_PREFIXES).
+const SHELL_CACHE = "gobez-shell-v3";
+const DATA_CACHE = "gobez-data-v2";
 
 const SHELL_FILES = [
   "/",
@@ -16,15 +19,18 @@ const SHELL_FILES = [
   "/icons/icon-512.png",
 ];
 
+// Public, non-personal reads: network-first, last-seen copy only as an offline fallback.
 const API_PREFIXES = [
-  "/courses/", "/chapters/", "/quizzes/", "/students/",
-  "/facilitator/", "/parents/", "/certificates/", "/assignments/",
+  "/courses/", "/chapters/", "/quizzes/", "/certificates/", "/assignments/",
   "/schools", // public school list for the signup picker: must not go stale
 ];
 
-// Authenticated management APIs: never serve these from a cache. Left to the
-// shell's cache-first path they'd show stale lists after every create/enroll.
-const BYPASS_PREFIXES = ["/admin/", "/school-admin/", "/auth/"];
+// Everything user-specific or privileged is network-only: the service worker
+// doesn't touch these requests at all, so they never get cached or answered
+// from a cache. (Previously /me/progress fell through to the cache-first shell
+// path and froze at its first-ever response, so a student's progress looked
+// stale after completing a quiz -- and a cached copy could outlive a logout.)
+const BYPASS_PREFIXES = ["/me/", "/auth/", "/admin/", "/school-admin/", "/facilitator/"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

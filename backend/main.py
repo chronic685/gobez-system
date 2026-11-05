@@ -30,6 +30,7 @@ import admin
 import school_admin
 from auth import create_access_token, get_current_user, hash_password, require_role, verify_password
 from database import Base, engine, get_db
+from grading import letter_grade
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -226,6 +227,7 @@ def submit_quiz(
     return schemas.QuizSubmitOut(
         submission_id=submission.id,
         score_percent=submission.score,
+        grade=letter_grade(submission.score, "quiz"),
         passed=submission.score >= quiz.pass_mark_percent,
         attempt_number=submission.attempt_number,
         certificate_issued=certificate is not None,
@@ -264,6 +266,7 @@ def grade_assignment(
     return {
         "submission_id": submission.id,
         "score": submission.score,
+        "grade": letter_grade(submission.score, "assignment"),
         "certificate_issued": certificate is not None,
         "verification_id": certificate.verification_id if certificate else None,
     }

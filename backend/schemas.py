@@ -40,6 +40,7 @@ class AssignmentGradeIn(BaseModel):
 class QuizSubmitOut(BaseModel):
     submission_id: int
     score_percent: float
+    grade: str  # letter grade, computed from score_percent (see grading.py); not stored
     passed: bool
     attempt_number: int
     certificate_issued: bool

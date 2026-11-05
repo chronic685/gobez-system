@@ -1,4 +1,4 @@
-﻿"""School-admin API: user and cohort management scoped to ONE school.
+"""School-admin API: user and cohort management scoped to ONE school.
 
 A school_admin is tied to a single school via users.school_id. Every query
 here is filtered by the caller's own school_id (taken from their JWT's user
@@ -12,13 +12,14 @@ the API doesn't confirm that a given id exists at another school.
 """
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 import models
 import schemas
 from auth import require_role
 from database import get_db
+from search import search_courses, search_users
 
 router = APIRouter(prefix="/school-admin", tags=["school-admin"])
 
@@ -51,6 +52,23 @@ def list_users(
          "cohort_id": u.cohort_id, "school_id": u.school_id}
         for u in q.all()
     ]
+
+
+@router.get("/search")
+def search(
+    q: str = Query(..., min_length=1, max_length=100),
+    db: Session = Depends(get_db), me: models.User = Depends(_require_school_admin),
+):
+    """Users: own school only (filtered inside the query). Courses: course
+    content isn't school-specific -- the same titles are already public via
+    GET /courses/{id} -- so every course title is searchable."""
+    term = q.strip()
+    if not term:
+        return {"users": [], "courses": []}
+    return {
+        "users": search_users(db, term, school_id=me.school_id),
+        "courses": search_courses(db, term),
+    }
 
 
 @router.get("/cohorts")

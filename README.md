@@ -59,9 +59,13 @@ the System Design Plan.
   or laptop the browser offers "Install" (an "Install" bar also appears
   in-page when the browser judges it installable) and it opens as its own
   app icon — no app store. After a first successful visit, the app shell and
-  the student's own data still load with no connection; a device that has
-  genuinely never loaded it before still needs that first connection, like
-  any web app.
+  the public course content (lessons and quiz questions) still load with no
+  connection. Personal and privileged data — a student's progress, the
+  facilitator cohort view, login, and the admin pages — always comes
+  straight from the network and is never cached, so it is always current
+  (and never shown to the wrong person on a shared device); offline, those
+  parts simply don't load. A device that has genuinely never loaded the app
+  before still needs that first connection, like any web app.
 
 ## Scope, on purpose
 
@@ -225,7 +229,9 @@ frontend/
   admin.html      Admin content-authoring page — login, then forms over
                   the admin API, same house style as index.html
   manifest.json   App name, icons, and display mode — what makes it installable
-  sw.js           Service worker — app-shell + last-seen-data offline cache
+  sw.js           Service worker — app-shell + public-course-content offline
+                  cache; /me/, /auth/, /admin/, /school-admin/, /facilitator/
+                  are network-only
   icons/          App icons used on the home screen once installed
 render.yaml       Render Blueprint — deploys the backend + a managed
                   Postgres database (see "Deploying it" below)

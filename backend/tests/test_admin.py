@@ -1,4 +1,4 @@
-﻿"""Tests for the admin content-authoring + user/cohort management API
+"""Tests for the admin content-authoring + user/cohort management API
 (admin.py) -- role checks via JWT, question validation, duplicate
 protection, PATCH edits, user/cohort management, and a full
 build-a-course-from-scratch-to-certificate integration test."""

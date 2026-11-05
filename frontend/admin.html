@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gobez Admin â€” course authoring</title>
+<title>Gobez Admin — course authoring</title>
 <link rel="icon" href="/icons/icon-192.png">
 <style>
   :root{--ink:#1a1a1a;--quiet:#666;--edge:#ddd;--accent:#2563eb;--good:#15803d;--bad:#b91c1c;--bg:#fafafa}
@@ -55,8 +55,8 @@
 </head>
 <body>
 <header>
-  <h1>Gobez Admin â€” course authoring</h1>
-  <p class="sub">Create and edit courses, modules, chapters, quizzes, exams, and assignments. Requires an account with role "admin" (seed_data.py creates and prints credentials for one; admin accounts can't self-signup). <a class="linklike" href="/">Student/facilitator app â†’</a> Â· <a class="linklike" href="/school-admin.html">School admin portal â†’</a></p>
+  <h1>Gobez Admin — course authoring</h1>
+  <p class="sub">Create and edit courses, modules, chapters, quizzes, exams, and assignments. Requires an account with role "admin" (seed_data.py creates and prints credentials for one; admin accounts can't self-signup). <a class="linklike" href="/">Student/facilitator app →</a> · <a class="linklike" href="/school-admin.html">School admin portal →</a></p>
   <div id="login-bar" class="adminbar">
     <input type="email" id="admin-email" placeholder="Admin email">
     <input type="password" id="admin-password" placeholder="Password">
@@ -69,6 +69,10 @@
   <div id="section-nav" class="tabs" style="display:none">
     <button id="nav-courses" class="active">Courses</button>
     <button id="nav-schools">Schools</button>
+  </div>
+  <div id="search-bar" class="adminbar" style="display:none;margin-top:10px">
+    <input type="text" id="search-q" placeholder="Search users (name, email) and courses…" maxlength="100">
+    <button id="search-btn">Search</button>
   </div>
   <p class="quiet" id="admin-id-status"></p>
 </header>
@@ -119,14 +123,49 @@ document.getElementById("logout-btn").onclick = () => {
   loginBar.style.display = "flex";
   whoamiBar.style.display = "none";
   document.getElementById("section-nav").style.display = "none";
+  document.getElementById("search-bar").style.display = "none";
   app.innerHTML = `<p class="quiet">Log in with an admin account above to begin.</p>`;
 };
 function showLoggedIn(name) {
   loginBar.style.display = "none";
   whoamiBar.style.display = "flex";
   document.getElementById("section-nav").style.display = "flex";
+  document.getElementById("search-bar").style.display = "flex";
   whoamiText.textContent = `Logged in as ${name} (admin)`;
 }
+
+// ---------- Search ----------
+async function runSearch() {
+  const q = document.getElementById("search-q").value.trim();
+  if (!q) return;
+  app.innerHTML = "<p class='quiet'>Searching…</p>";
+  let r;
+  try {
+    r = await api("/admin/search?q=" + encodeURIComponent(q));
+  } catch (e) {
+    app.innerHTML = `<div class="card"><p class="result fail">${esc(e.message)}</p></div>`;
+    return;
+  }
+  let html = `<p><a class="linklike" onclick="renderCourseList()">&larr; Back to courses</a></p>
+    <div class="card"><p class="module-title">Users matching “${esc(q)}”</p>`;
+  if (r.users.length === 0) html += `<p class="quiet">No matching users.</p>`;
+  r.users.forEach(u => {
+    html += `<div class="row"><div><strong>${esc(u.name)}</strong><br>
+      <span class="quiet">${esc(u.email || "no email")} · school ${u.school_id == null ? "—" : u.school_id}</span></div>
+      <span class="pill todo">${esc(u.role.replace("_", " "))}</span></div>`;
+  });
+  html += `</div><div class="card"><p class="module-title">Courses matching “${esc(q)}”</p>`;
+  if (r.courses.length === 0) html += `<p class="quiet">No matching courses.</p>`;
+  r.courses.forEach(c => {
+    html += `<div class="row"><div><strong>${esc(c.title)}</strong><br>
+      <span class="quiet">${esc(c.track)} · ${c.duration_weeks} weeks</span></div>
+      <a class="linklike" onclick="renderCourseDetail(${c.id})">Manage →</a></div>`;
+  });
+  html += `</div>`;
+  app.innerHTML = html;
+}
+document.getElementById("search-btn").onclick = runSearch;
+document.getElementById("search-q").onkeydown = (e) => { if (e.key === "Enter") runSearch(); };
 function setSection(which) {
   document.getElementById("nav-courses").classList.toggle("active", which === "courses");
   document.getElementById("nav-schools").classList.toggle("active", which === "schools");
@@ -179,7 +218,7 @@ function addChoiceLine(rowId, value, isCorrect) {
   line.className = "choice-line";
   line.innerHTML = `<input type="radio" name="${name}" ${isCorrect ? "checked" : ""} title="Correct answer">
     <input type="text" class="qb-choice" value="${esc(value || "")}" placeholder="Choice text">
-    <button type="button" class="qb-remove" onclick="this.parentElement.remove()">Ã—</button>`;
+    <button type="button" class="qb-remove" onclick="this.parentElement.remove()">×</button>`;
   choicesDiv.appendChild(line);
 }
 function collectQuestions(containerId) {
@@ -200,7 +239,7 @@ function collectQuestions(containerId) {
 // ---------- Schools ----------
 async function renderSchools(notice) {
   setSection("schools");
-  app.innerHTML = "<p class='quiet'>Loading schoolsâ€¦</p>";
+  app.innerHTML = "<p class='quiet'>Loading schools…</p>";
   let schools;
   try {
     schools = await api("/admin/schools");
@@ -211,7 +250,7 @@ async function renderSchools(notice) {
   let html = "";
   if (notice) html += `<div class="result pass">${esc(notice)}</div>`;
   html += `<div class="card"><p class="module-title">Schools</p>`;
-  if (schools.length === 0) html += `<p class="quiet">No schools yet â€” create the first one below.</p>`;
+  if (schools.length === 0) html += `<p class="quiet">No schools yet — create the first one below.</p>`;
   schools.forEach(s => {
     html += `<div class="row" style="display:block">
       <div><strong>${esc(s.name)}</strong> <span class="badge">id ${s.id}</span><br>
@@ -274,7 +313,7 @@ async function createSchoolAdmin(schoolId) {
 // ---------- Course list ----------
 async function renderCourseList() {
   setSection("courses");
-  app.innerHTML = "<p class='quiet'>Loading coursesâ€¦</p>";
+  app.innerHTML = "<p class='quiet'>Loading courses…</p>";
   let courses;
   try {
     courses = await api(`/admin/courses`);
@@ -283,11 +322,11 @@ async function renderCourseList() {
     return;
   }
   let html = `<div class="card"><p class="module-title">Courses</p>`;
-  if (courses.length === 0) html += `<p class="quiet">No courses yet â€” create the first one below.</p>`;
+  if (courses.length === 0) html += `<p class="quiet">No courses yet — create the first one below.</p>`;
   courses.forEach(c => {
     html += `<div class="row">
-      <div><strong>${esc(c.title)}</strong><br><span class="quiet">${esc(c.track)} Â· ${c.duration_weeks} weeks Â· ${c.modules} module(s)</span></div>
-      <a class="linklike" onclick="renderCourseDetail(${c.id})">Manage â†’</a>
+      <div><strong>${esc(c.title)}</strong><br><span class="quiet">${esc(c.track)} · ${c.duration_weeks} weeks · ${c.modules} module(s)</span></div>
+      <a class="linklike" onclick="renderCourseDetail(${c.id})">Manage →</a>
     </div>`;
   });
   html += `</div>
@@ -324,7 +363,7 @@ async function createCourse() {
 let activeCourseId = null;
 async function renderCourseDetail(courseId) {
   activeCourseId = courseId;
-  app.innerHTML = "<p class='quiet'>Loading courseâ€¦</p>";
+  app.innerHTML = "<p class='quiet'>Loading course…</p>";
   let course;
   try {
     course = await api(`/courses/${courseId}`);
@@ -336,7 +375,7 @@ async function renderCourseDetail(courseId) {
   let html = `<p><a class="linklike" onclick="renderCourseList()">&larr; All courses</a></p>
   <div class="card">
     <p class="module-title">${esc(course.title)} <span class="badge">${esc(course.track)}</span></p>
-    <p class="quiet">${course.duration_weeks} week(s) Â· course id ${course.id}</p>
+    <p class="quiet">${course.duration_weeks} week(s) · course id ${course.id}</p>
     <details><summary>Edit course details</summary>
       <input type="text" id="ec-title" placeholder="Title" value="${esc(course.title)}">
       <div class="two-col">
@@ -350,29 +389,29 @@ async function renderCourseDetail(courseId) {
 
   course.modules.forEach(m => {
     html += `<div class="card">
-      <p class="module-title">Week ${m.week_number} â€” ${esc(m.title)}</p>`;
+      <p class="module-title">Week ${m.week_number} — ${esc(m.title)}</p>`;
     m.chapters.forEach(c => {
       html += `<div class="row indent">
         <span>${esc(c.title)}</span>
         ${c.quiz_id
-          ? `<a class="linklike" onclick="renderChapterEditor(${c.id})">Edit / quiz â†’</a>`
-          : `<a class="linklike" onclick="renderChapterEditor(${c.id})">Add quiz â†’</a>`}
+          ? `<a class="linklike" onclick="renderChapterEditor(${c.id})">Edit / quiz →</a>`
+          : `<a class="linklike" onclick="renderChapterEditor(${c.id})">Add quiz →</a>`}
       </div>`;
     });
     html += `<div class="row indent">
       <span>Module exam</span>
       ${m.module_exam_id
-        ? `<a class="linklike" onclick="renderQuizEditor(${m.module_exam_id}, 'module')">Edit â†’</a>`
-        : `<a class="linklike" onclick="renderNewQuizForm('module', ${m.id})">Add â†’</a>`}
+        ? `<a class="linklike" onclick="renderQuizEditor(${m.module_exam_id}, 'module')">Edit →</a>`
+        : `<a class="linklike" onclick="renderNewQuizForm('module', ${m.id})">Add →</a>`}
     </div>
     <div class="row indent">
       <span>Assignment</span>
       ${m.assignment
         ? `<span class="quiet">${esc(m.assignment.title)}</span>`
-        : `<a class="linklike" onclick="renderNewAssignmentForm(${m.id})">Add â†’</a>`}
+        : `<a class="linklike" onclick="renderNewAssignmentForm(${m.id})">Add →</a>`}
     </div>
     <details><summary>Add a chapter to this module</summary>
-      <input type="number" id="nch-order-${m.id}" placeholder="Order (1, 2, 3â€¦)">
+      <input type="number" id="nch-order-${m.id}" placeholder="Order (1, 2, 3…)">
       <input type="text" id="nch-title-${m.id}" placeholder="Chapter title">
       <textarea id="nch-content-${m.id}" placeholder="Lesson content"></textarea>
       <div id="nch-result-${m.id}"></div>
@@ -384,8 +423,8 @@ async function renderCourseDetail(courseId) {
   html += `<div class="card">
     <p class="module-title">Final exam</p>
     ${course.final_exam_id
-      ? `<a class="linklike" onclick="renderQuizEditor(${course.final_exam_id}, 'final')">Edit final exam â†’</a>`
-      : `<a class="linklike" onclick="renderNewQuizForm('final', null, ${course.id})">Add final exam â†’</a>`}
+      ? `<a class="linklike" onclick="renderQuizEditor(${course.final_exam_id}, 'final')">Edit final exam →</a>`
+      : `<a class="linklike" onclick="renderNewQuizForm('final', null, ${course.id})">Add final exam →</a>`}
   </div>
   <div class="card">
     <p class="module-title">Add a module (week)</p>
@@ -451,7 +490,7 @@ async function createChapter(moduleId) {
 
 // ---------- Chapter editor (lesson content + its quiz) ----------
 async function renderChapterEditor(chapterId) {
-  app.innerHTML = "<p class='quiet'>Loading chapterâ€¦</p>";
+  app.innerHTML = "<p class='quiet'>Loading chapter…</p>";
   const chapter = await api(`/chapters/${chapterId}`);
   let html = `<p><a class="linklike" onclick="renderCourseDetail(activeCourseId)">&larr; Back to course</a></p>
   <div class="card">
@@ -465,7 +504,7 @@ async function renderChapterEditor(chapterId) {
   if (chapter.quiz) {
     html += `<div class="card">
       <p class="module-title">Chapter quiz <span class="quiet">(${chapter.quiz.questions.length} question bank)</span></p>
-      <p class="quiet">Pass mark: ${chapter.quiz.pass_mark_percent}% Â· unlimited retakes</p>
+      <p class="quiet">Pass mark: ${chapter.quiz.pass_mark_percent}% · unlimited retakes</p>
       <details><summary>Add more questions to this quiz's bank</summary>
         ${questionBuilderHtml("ch-add-q")}
         <div id="ch-add-q-result"></div>
@@ -564,7 +603,7 @@ async function createExam(kind, moduleId, courseId) {
 
 // ---------- Existing quiz editor (module exam / final exam settings + more questions) ----------
 async function renderQuizEditor(quizId, kind) {
-  app.innerHTML = "<p class='quiet'>Loadingâ€¦</p>";
+  app.innerHTML = "<p class='quiet'>Loading…</p>";
   const quiz = await api(`/quizzes/${quizId}`);
   let html = `<p><a class="linklike" onclick="renderCourseDetail(activeCourseId)">&larr; Back to course</a></p>
   <div class="card">

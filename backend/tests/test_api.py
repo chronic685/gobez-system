@@ -1,4 +1,4 @@
-﻿"""Tests for the student/facilitator/parent/public API routes in main.py --
+"""Tests for the student/facilitator/parent/public API routes in main.py --
 auth (signup/login), role enforcement via JWT, gating surfaced as HTTP
 errors, and response shapes."""
 

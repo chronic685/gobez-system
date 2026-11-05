@@ -36,13 +36,14 @@ To stand up a cohort once accounts exist (via /auth/signup):
 """
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 import models
 import schemas
 from auth import hash_password, require_role
 from database import get_db
+from search import search_courses, search_users
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -306,6 +307,21 @@ def enroll_student(cohort_id: int, student_id: int, db: Session = Depends(get_db
     student.cohort_id = cohort_id
     db.commit()
     return {"student_id": student_id, "cohort_id": cohort_id}
+
+
+# ---------- Search ----------
+
+@router.get("/search")
+def search(
+    q: str = Query(..., min_length=1, max_length=100),
+    db: Session = Depends(get_db), _admin=Depends(require_role("admin")),
+):
+    """Case-insensitive partial match on user name/email and course title,
+    across every school."""
+    term = q.strip()
+    if not term:
+        return {"users": [], "courses": []}
+    return {"users": search_users(db, term), "courses": search_courses(db, term)}
 
 
 # ---------- Schools (platform admin only) ----------

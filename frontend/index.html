@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gobez Systems â€” Learning How to Learn &amp; Think</title>
+<title>Gobez Systems — Learning How to Learn &amp; Think</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="/icons/icon-192.png">
@@ -57,8 +57,8 @@
 </head>
 <body>
 <header>
-  <h1>Gobez Systems â€” Learning How to Learn &amp; Think</h1>
-  <p class="quiet" style="margin:0 0 8px"><a class="linklike" href="/admin.html">Admin: courses &amp; schools â†’</a> Â· <a class="linklike" href="/school-admin.html">School admin â†’</a></p>
+  <h1>Gobez Systems — Learning How to Learn &amp; Think</h1>
+  <p class="quiet" style="margin:0 0 8px"><a class="linklike" href="/admin.html">Admin: courses &amp; schools →</a> · <a class="linklike" href="/school-admin.html">School admin →</a></p>
   <div id="whoami-bar" class="whoami" style="display:none">
     <span id="whoami-text"></span>
     <button id="logout-btn">Log out</button>
@@ -68,7 +68,7 @@
     <button id="install-btn">Install</button>
   </div>
 </header>
-<main id="app"><p class="quiet">Loadingâ€¦</p></main>
+<main id="app"><p class="quiet">Loading…</p></main>
 
 <script>
 const API = ""; // same origin
@@ -109,7 +109,7 @@ async function boot() {
     return renderAuthScreen();
   }
   whoamiBar.style.display = "flex";
-  whoamiText.textContent = `${ME.name} â€” ${ME.role}`;
+  whoamiText.textContent = `${ME.name} — ${ME.role}`;
   if (ME.role === "student") return renderStudentHome();
   if (ME.role === "facilitator") return renderFacilitator();
   if (ME.role === "parent") return renderParent();
@@ -152,7 +152,7 @@ function renderAuthScreen() {
         <option value="parent">Parent</option>
       </select>
       <select id="su-school" style="width:100%;padding:10px;border:1px solid var(--edge);border-radius:8px;font-size:14px;margin-bottom:8px">
-        <option value="">Loading schoolsâ€¦</option>
+        <option value="">Loading schools…</option>
       </select>
       <input type="email" id="su-child-email" placeholder="Your child's account email (parents only)" style="display:none">
       <div id="signup-result"></div>
@@ -194,13 +194,13 @@ async function loadSchoolPicker() {
     const schools = await api("/schools");
     if (!document.getElementById("su-school")) return; // user switched tabs meanwhile
     if (schools.length === 0) {
-      sel.innerHTML = `<option value="">No schools set up yet â€” ask your platform admin</option>`;
+      sel.innerHTML = `<option value="">No schools set up yet — ask your platform admin</option>`;
       return;
     }
-    sel.innerHTML = `<option value="">Choose your schoolâ€¦</option>` +
+    sel.innerHTML = `<option value="">Choose your school…</option>` +
       schools.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
   } catch (e) {
-    if (sel) sel.innerHTML = `<option value="">Couldn't load schools â€” check your connection</option>`;
+    if (sel) sel.innerHTML = `<option value="">Couldn't load schools — check your connection</option>`;
   }
 }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -235,7 +235,7 @@ async function doVerify() {
   try {
     const r = await api(`/certificates/verify/${id}`);
     document.getElementById("verify-result").innerHTML = `<div class="result pass">
-      Valid â€” ${r.student_name}, ${r.course}, issued ${r.issue_date}.</div>`;
+      Valid — ${r.student_name}, ${r.course}, issued ${r.issue_date}.</div>`;
   } catch (e) {
     document.getElementById("verify-result").innerHTML = `<div class="result fail">${e.message}</div>`;
   }
@@ -243,7 +243,7 @@ async function doVerify() {
 
 // ---------- Student ----------
 async function renderStudentHome() {
-  app.innerHTML = "<p class='quiet'>Loading courseâ€¦</p>";
+  app.innerHTML = "<p class='quiet'>Loading course…</p>";
   let course, progress;
   try {
     [course, progress] = await Promise.all([
@@ -269,7 +269,7 @@ async function renderStudentHome() {
   course.modules.forEach((m, idx) => {
     const pm = progress ? progress.modules[idx] : null;
     html += `<div class="card">
-      <p class="module-title">Week ${m.week_number} â€” ${m.title}</p>`;
+      <p class="module-title">Week ${m.week_number} — ${m.title}</p>`;
     m.chapters.forEach((c, ci) => {
       const passed = pm && pm.chapters[ci].quiz_passed;
       html += `<div class="chapter-row">
@@ -304,7 +304,7 @@ async function renderStudentHome() {
       ? `<span class="pill pass">Passed</span>`
       : allModuleExamsPassed
         ? `<a class="linklike" href="#" onclick="openExamById(${course.final_exam_id}, 'Final Exam');return false;">Take final exam</a>`
-        : `<span class="pill lock">Locked â€” pass every module exam first</span>`}
+        : `<span class="pill lock">Locked — pass every module exam first</span>`}
   </div>`;
 
   app.innerHTML = html;
@@ -352,7 +352,7 @@ async function submitQuiz(quizId, count) {
     });
     const box = document.getElementById("quiz-result");
     box.innerHTML = `<div class="result ${result.passed ? "pass" : "fail"}">
-      Score: ${result.score_percent}% â€” ${result.passed ? "Passed" : "Not yet â€” try again"}
+      Score: ${result.score_percent}% — ${result.passed ? "Passed" : "Not yet — try again"}
       ${result.certificate_issued ? `<br><strong>Certificate issued! ID: ${result.verification_id}</strong>` : ""}
     </div>`;
   } catch (e) {
@@ -372,15 +372,15 @@ function openAssignment(assignmentId, title) {
 async function submitAssignment(assignmentId) {
   const result = await api(`/assignments/${assignmentId}/submit`, { method: "POST" });
   document.getElementById("assignment-result").innerHTML =
-    `<div class="result pass">Submitted â€” ${result.status}.</div>`;
+    `<div class="result pass">Submitted — ${result.status}.</div>`;
 }
 
 // ---------- Facilitator ----------
 async function renderFacilitator() {
-  app.innerHTML = "<p class='quiet'>Loading cohortâ€¦</p>";
+  app.innerHTML = "<p class='quiet'>Loading cohort…</p>";
   const cohortId = (ME.cohort_ids && ME.cohort_ids[0]) || null;
   if (!cohortId) {
-    app.innerHTML = `<div class="card"><p class="quiet">You don't lead a cohort yet â€” ask an admin to assign one to you.</p></div>`;
+    app.innerHTML = `<div class="card"><p class="quiet">You don't lead a cohort yet — ask an admin to assign one to you.</p></div>`;
     return;
   }
   const overview = await api(`/facilitator/cohorts/${cohortId}/overview`);
@@ -389,8 +389,8 @@ async function renderFacilitator() {
   overview.students.forEach(s => {
     const modulesDone = s.modules.filter(m => m.module_exam_passed).length;
     html += `<tr><td>${s.name}</td><td>${modulesDone}/${s.modules.length}</td>
-      <td>${s.final_exam_passed ? "Passed" : "â€”"}</td>
-      <td>${s.certificate_issued ? s.verification_id : "â€”"}</td></tr>`;
+      <td>${s.final_exam_passed ? "Passed" : "—"}</td>
+      <td>${s.certificate_issued ? s.verification_id : "—"}</td></tr>`;
   });
   html += `</table></div>
   <div class="card">
@@ -419,14 +419,14 @@ async function gradeSubmission() {
 
 // ---------- Parent ----------
 async function renderParent() {
-  app.innerHTML = "<p class='quiet'>Loadingâ€¦</p>";
+  app.innerHTML = "<p class='quiet'>Loading…</p>";
   const p = await api(`/me/child-progress`);
   app.innerHTML = `<div class="card">
     <p class="module-title">${p.child_name}</p>
     <p class="quiet">${p.course}</p>
     <p>Modules completed: ${p.modules_completed} / ${p.modules_total}</p>
     <p>Certificate: ${p.certificate_issued ? "Issued" : "Not yet"}</p>
-    <p class="quiet">Parents see completion and certificate status only â€” no scores or quiz content, by design.</p>
+    <p class="quiet">Parents see completion and certificate status only — no scores or quiz content, by design.</p>
   </div>`;
 }
 
