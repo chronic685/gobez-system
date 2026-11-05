@@ -29,12 +29,13 @@ import assessment
 import admin
 import school_admin
 from auth import create_access_token, get_current_user, hash_password, require_role, verify_password
-from database import Base, engine, get_db
+from database import get_db
 from grading import letter_grade
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
-Base.metadata.create_all(bind=engine)
+# No Base.metadata.create_all() here: the schema comes from Alembic migrations
+# (run `alembic upgrade head` once, and again after pulling a new migration).
 
 app = FastAPI(title="Gobez Systems Prototype")
 app.add_middleware(

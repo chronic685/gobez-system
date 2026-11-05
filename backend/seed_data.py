@@ -4,10 +4,17 @@ modules, each fully built out (lesson content, two chapter quizzes, an
 assignment, and a module exam), plus the course's final exam. Also seeds
 one demo account per role, with real login credentials (see the bottom of
 this file) now that the API requires signing in.
+
+This script only INSERTS data. It does not create tables: the schema comes
+from the Alembic migrations, so run `alembic upgrade head` first (once per
+database, and again after pulling a new migration).
 """
+import sys
 from datetime import datetime, timezone
 
-from database import Base, engine, SessionLocal
+from sqlalchemy import inspect
+
+from database import engine, SessionLocal
 from auth import hash_password
 import models
 
@@ -714,7 +721,12 @@ def add_quiz(db, quiz_type, questions, pass_mark=70.0, max_retakes=None, **kwarg
 
 
 def seed():
-    Base.metadata.create_all(bind=engine)
+    if not inspect(engine).has_table("courses"):
+        sys.exit(
+            "The database has no tables yet. Create the schema first with:\n"
+            "    alembic upgrade head\n"
+            "then run this script again."
+        )
     db = SessionLocal()
 
     if db.query(models.Course).filter_by(title="Learning How to Learn & Think").first():

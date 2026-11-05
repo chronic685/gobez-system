@@ -99,9 +99,15 @@ line.
 cd backend
 python3 -m venv .venv && source .venv/bin/activate   # Windows: py -m venv .venv  &&  .venv\Scripts\activate
 pip install -r requirements.txt
-python3 seed_data.py        # seeds the course, a demo student, facilitator, and parent
+alembic upgrade head        # creates the database tables (schema comes from migrations)
+python3 seed_data.py        # inserts the course, demo accounts, etc. (data only)
 uvicorn main:app --port 8000
 ```
+
+The app no longer creates its own tables on startup, so `alembic upgrade
+head` is a required first step on any new database (and again after pulling
+a change that adds a migration). `seed_data.py` only inserts data; if you
+run it before migrating, it stops and tells you to run the migration first.
 
 If Windows (or antivirus software) blocks `.venv\Scripts\python.exe` as a
 "virus or potentially unwanted software" — a known false positive some AV
@@ -111,6 +117,7 @@ this code — skip the venv entirely rather than granting an exclusion:
 ```bash
 cd backend
 pip install --user -r requirements.txt   # installs for your user only, not system-wide
+py -m alembic upgrade head
 py seed_data.py
 py -m uvicorn main:app --port 8000
 ```
@@ -196,8 +203,12 @@ pip install pytest httpx --break-system-packages   # if not already installed
 pytest
 ```
 
-69 tests, all against an in-memory SQLite database created fresh per test —
-running them never touches your real `gobez.db`. They cover: signup/login
+All against an in-memory SQLite database created fresh per test — running
+them never touches your real `gobez.db`. They include migration tests that
+build a scratch database from the Alembic migrations and fail if the result
+ever differs from `models.py` (so a model change without a migration is
+caught), and check that the Postgres SQL creates tables in a valid order.
+The rest cover: signup/login
 (including duplicate-email and wrong-password rejection, and a parent
 linking to their child by email), quiz scoring and answer validation,
 retake limits, chapter/module/final-exam gating, assignment grading and
@@ -221,6 +232,9 @@ backend/
   admin.py        Admin content-authoring + user/cohort management API
   schemas.py      Request/response shapes
   database.py     SQLite by default; reads DATABASE_URL for Postgres
+  alembic.ini     Alembic config; alembic/ holds env.py and versions/ — the
+  alembic/        migration history that creates the schema (the app itself
+                  no longer calls create_all)
   tests/          Automated pytest suite (see "Running the tests" above)
 frontend/
   index.html      Mobile-first, no frameworks, inline CSS/JS — matches the
@@ -280,11 +294,13 @@ of only on your own machine. To use it:
    database, wiring `DATABASE_URL` from one to the other automatically and
    generating a random `JWT_SECRET` for you — neither needs to be typed in
    by hand.
-3. Once it's deployed, seed the course content and demo accounts exactly
-   once, the same way you would locally: open the web service's **Shell**
-   tab in the Render dashboard and run `python seed_data.py`. Re-running it
-   later would raise a duplicate-email error on the demo accounts, which
-   is your signal it's already seeded — safe to ignore.
+3. Each start runs `alembic upgrade head` before launching the server (see
+   `startCommand` in `render.yaml`), which creates the tables on the first
+   deploy and applies any new migrations on later ones. That is schema
+   only. Once it's deployed, insert the course content and demo accounts
+   exactly once: open the web service's **Shell** tab in the Render
+   dashboard and run `python seed_data.py`. Re-running it later is harmless:
+   it prints "Already seeded." and changes nothing.
 4. Visit the service's `.onrender.com` URL. Everything else (signup,
    login, the admin page, certificate verification) works exactly as it
    does locally.
@@ -293,8 +309,16 @@ Render's free tier is enough to try this; it sleeps after inactivity and
 has real limits, so a real pilot cohort should move to a paid plan before
 launch. Deploying anywhere else that can run a Python web service and give
 you a Postgres connection string works the same way — set `DATABASE_URL`
-and `JWT_SECRET` as environment variables and run
+and `JWT_SECRET` as environment variables, run `alembic upgrade head` from
+`backend/` as part of each deploy, then
 `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+
+**Changing the data model later:** edit `models.py`, then from `backend/`
+run `alembic revision --autogenerate -m "describe the change"`, read the
+generated file in `alembic/versions/` (autogenerate is a draft, not gospel
+— on SQLite it can't alter some things in place and on Postgres table
+order matters), and commit it with the model change. `alembic upgrade head`
+applies it. The migration tests will fail until models and migrations agree.
 
 ## Next steps (from the System Design Plan's Open Decisions)
 
