@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gobez Systems — Learning How to Learn &amp; Think</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gobez">
+<style>
+  :root{--ink:#1a1a1a;--quiet:#666;--edge:#ddd;--accent:#2563eb;--good:#15803d;--bad:#b91c1c;--bg:#fafafa}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+  header{background:#fff;border-bottom:1px solid var(--edge);padding:14px 16px;position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0 0 8px}
+  .roles{display:flex;gap:8px;flex-wrap:wrap}
+  .roles button{flex:1;min-width:90px;padding:8px;border:1px solid var(--edge);background:#fff;border-radius:6px;font-size:14px}
+  .roles button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  main{max-width:640px;margin:0 auto;padding:16px}
+  .card{background:#fff;border:1px solid var(--edge);border-radius:10px;padding:16px;margin-bottom:14px}
+  .module-title{font-size:16px;font-weight:600;margin:0 0 4px}
+  .quiet{color:var(--quiet);font-size:13px}
+  .chapter-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--edge)}
+  .chapter-row:first-of-type{border-top:none}
+  .pill{font-size:12px;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .pill.pass{background:#dcfce7;color:var(--good)}
+  .pill.todo{background:#f1f5f9;color:var(--quiet)}
+  .pill.lock{background:#fee2e2;color:var(--bad)}
+  button.primary{display:block;width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:15px;margin-top:10px}
+  button.secondary{display:inline-block;padding:8px 14px;background:#fff;border:1px solid var(--edge);border-radius:8px;font-size:14px}
+  a.linklike{color:var(--accent);text-decoration:none;font-size:14px}
+  .question{margin-bottom:16px}
+  .question p{font-weight:600;margin:0 0 8px}
+  label.choice{display:block;padding:8px;border:1px solid var(--edge);border-radius:6px;margin-bottom:6px;font-size:14px}
+  .result{padding:12px;border-radius:8px;margin-top:12px;font-size:14px}
+  .result.pass{background:#dcfce7;color:var(--good)}
+  .result.fail{background:#fee2e2;color:var(--bad)}
+  textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--edge);border-radius:8px;font-size:14px}
+  input[type=text]{width:100%;padding:10px;border:1px solid var(--edge);border-radius:8px;font-size:14px;margin-bottom:8px}
+  .cert{background:#fffbeb;border:1px solid #fde68a;text-align:center;padding:20px}
+  .cert h2{margin:6px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--edge)}
+  #install-bar{display:none;align-items:center;justify-content:space-between;gap:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13px}
+  #install-bar button{padding:7px 12px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-size:13px;white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gobez Systems prototype — Learning How to Learn &amp; Think</h1>
+  <p class="quiet" style="margin:0 0 8px"><a class="linklike" href="/admin.html">Admin: add/edit courses →</a></p>
+  <div class="roles">
+    <button id="role-student" class="active">Student</button>
+    <button id="role-facilitator">Facilitator</button>
+    <button id="role-parent">Parent</button>
+    <button id="role-verify">Verify certificate</button>
+  </div>
+  <div id="install-bar">
+    <span>Install Gobez as an app on this device</span>
+    <button id="install-btn">Install</button>
+  </div>
+</header>
+<main id="app"><p class="quiet">Loading…</p></main>
+
+<script>
+const API = ""; // same origin
+const STUDENT_ID = 2, FACILITATOR_ID = 1, PARENT_ID = 3, COHORT_ID = 1, COURSE_ID = 1;
+const app = document.getElementById("app");
+let currentRole = "student";
+
+function setRole(role){
+  currentRole = role;
+  for (const r of ["student","facilitator","parent","verify"]) {
+    document.getElementById("role-"+r).classList.toggle("active", r === role);
+  }
+  render();
+}
+document.getElementById("role-student").onclick = () => setRole("student");
+document.getElementById("role-facilitator").onclick = () => setRole("facilitator");
+document.getElementById("role-parent").onclick = () => setRole("parent");
+document.getElementById("role-verify").onclick = () => setRole("verify");
+
+async function api(path, opts) {
+  const res = await fetch(API + path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || res.statusText);
+  return data;
+}
+
+async function render() {
+  if (currentRole === "student") return renderStudentHome();
+  if (currentRole === "facilitator") return renderFacilitator();
+  if (currentRole === "parent") return renderParent();
+  if (currentRole === "verify") return renderVerify();
+}
+
+// ---------- Student ----------
+async function renderStudentHome() {
+  app.innerHTML = "<p class='quiet'>Loading course…</p>";
+  let course, progress;
+  try {
+    [course, progress] = await Promise.all([
+      api(`/courses/${COURSE_ID}`),
+      api(`/students/${STUDENT_ID}/courses/${COURSE_ID}/progress`).catch(() => null),
+    ]);
+  } catch (e) {
+    app.innerHTML = `<div class="card">
+      <p class="module-title">You're offline</p>
+      <p class="quiet">This device hasn't loaded the course yet, so there's nothing saved to show offline. Reconnect once and it'll be available offline after that.</p>
+      <button class="secondary" onclick="renderStudentHome()">Try again</button>
+    </div>`;
+    return;
+  }
+
+  let html = "";
+  if (progress && progress.certificate_issued) {
+    html += `<div class="card cert"><div class="quiet">CERTIFICATE EARNED</div>
+      <h2>${course.title}</h2>
+      <p class="quiet">Verification ID: ${progress.verification_id}</p></div>`;
+  }
+
+  course.modules.forEach((m, idx) => {
+    const pm = progress ? progress.modules[idx] : null;
+    html += `<div class="card">
+      <p class="module-title">Week ${m.week_number} — ${m.title}</p>`;
+    m.chapters.forEach((c, ci) => {
+      const passed = pm && pm.chapters[ci].quiz_passed;
+      html += `<div class="chapter-row">
+        <a class="linklike" href="#" onclick="openChapter(${c.id});return false;">${c.title}</a>
+        <span class="pill ${passed ? "pass" : "todo"}">${passed ? "Passed" : "Open"}</span>
+      </div>`;
+    });
+    const examUnlocked = pm && pm.chapters.every(c => c.quiz_passed);
+    const examPassed = pm && pm.module_exam_passed;
+    html += `<div class="chapter-row">
+      <span>Module exam</span>
+      ${examPassed
+        ? `<span class="pill pass">Passed</span>`
+        : examUnlocked
+          ? `<a class="linklike" href="#" onclick="openExamById(${m.module_exam_id}, 'Module Exam');return false;">Take exam</a>`
+          : `<span class="pill lock">Locked</span>`}
+    </div>`;
+    if (m.assignment) {
+      const status = pm ? pm.assignment_status : "not submitted";
+      html += `<div class="chapter-row">
+        <a class="linklike" href="#" onclick="openAssignment(${m.assignment.id}, '${m.assignment.title.replace(/'/g, "\\'")}');return false;">${m.assignment.title}</a>
+        <span class="pill ${status.startsWith("graded") ? "pass" : "todo"}">${status}</span>
+      </div>`;
+    }
+    html += `</div>`;
+  });
+
+  const allModuleExamsPassed = progress && progress.modules.every(m => m.module_exam_passed);
+  html += `<div class="card">
+    <p class="module-title">Final exam</p>
+    ${progress && progress.final_exam_passed
+      ? `<span class="pill pass">Passed</span>`
+      : allModuleExamsPassed
+        ? `<a class="linklike" href="#" onclick="openExamById(${course.final_exam_id}, 'Final Exam');return false;">Take final exam</a>`
+        : `<span class="pill lock">Locked — pass every module exam first</span>`}
+  </div>`;
+
+  app.innerHTML = html;
+}
+
+async function openChapter(chapterId) {
+  const chapter = await api(`/chapters/${chapterId}`);
+  renderQuizPage(chapter.title, chapter.lesson_content, chapter.quiz, chapter.quiz.id);
+}
+async function openExamById(quizId, label) {
+  const quiz = await api(`/quizzes/${quizId}`);
+  renderQuizPage(label, null, quiz, quizId);
+}
+
+function renderQuizPage(title, lesson, quiz, quizId) {
+  let html = `<div class="card">`;
+  if (lesson) html += `<p class="module-title">${title}</p><p>${lesson}</p><hr>`;
+  html += `<p class="module-title">${lesson ? "Chapter quiz" : title}</p>
+    <p class="quiet">Pass mark: ${quiz.pass_mark_percent}%</p>
+    <form id="quiz-form">`;
+  quiz.questions.forEach((q, qi) => {
+    html += `<div class="question"><p>${qi + 1}. ${q.text}</p>`;
+    q.choices.forEach((choice, ci) => {
+      html += `<label class="choice"><input type="radio" name="q${qi}" value="${ci}"> ${choice}</label>`;
+    });
+    html += `</div>`;
+  });
+  html += `</form><div id="quiz-result"></div>
+    <button class="primary" onclick="submitQuiz(${quizId}, ${quiz.questions.length})">Submit</button>
+    <p><a class="linklike" href="#" onclick="renderStudentHome();return false;">&larr; Back to course</a></p></div>`;
+  app.innerHTML = html;
+}
+
+async function submitQuiz(quizId, count) {
+  const answers = [];
+  for (let i = 0; i < count; i++) {
+    const checked = document.querySelector(`input[name="q${i}"]:checked`);
+    answers.push(checked ? parseInt(checked.value) : -1);
+  }
+  try {
+    const result = await api(`/quizzes/${quizId}/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: STUDENT_ID, answers }),
+    });
+    const box = document.getElementById("quiz-result");
+    box.innerHTML = `<div class="result ${result.passed ? "pass" : "fail"}">
+      Score: ${result.score_percent}% — ${result.passed ? "Passed" : "Not yet — try again"}
+      ${result.certificate_issued ? `<br><strong>Certificate issued! ID: ${result.verification_id}</strong>` : ""}
+    </div>`;
+  } catch (e) {
+    document.getElementById("quiz-result").innerHTML = `<div class="result fail">${e.message}</div>`;
+  }
+}
+
+function openAssignment(assignmentId, title) {
+  app.innerHTML = `<div class="card">
+    <p class="module-title">${title}</p>
+    <textarea id="assignment-text" placeholder="Write your submission here (stored as a record; a facilitator grades it 0-4)."></textarea>
+    <div id="assignment-result"></div>
+    <button class="primary" onclick="submitAssignment(${assignmentId})">Submit assignment</button>
+    <p><a class="linklike" href="#" onclick="renderStudentHome();return false;">&larr; Back to course</a></p>
+  </div>`;
+}
+async function submitAssignment(assignmentId) {
+  const result = await api(`/assignments/${assignmentId}/submit`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ student_id: STUDENT_ID }),
+  });
+  document.getElementById("assignment-result").innerHTML =
+    `<div class="result pass">Submitted — ${result.status}.</div>`;
+}
+
+// ---------- Facilitator ----------
+async function renderFacilitator() {
+  app.innerHTML = "<p class='quiet'>Loading cohort…</p>";
+  const overview = await api(`/facilitator/${FACILITATOR_ID}/cohorts/${COHORT_ID}/overview`);
+  let html = `<div class="card"><p class="module-title">${overview.course}</p><table>
+    <tr><th>Student</th><th>Modules done</th><th>Final exam</th><th>Certificate</th></tr>`;
+  overview.students.forEach(s => {
+    const modulesDone = s.modules.filter(m => m.module_exam_passed).length;
+    html += `<tr><td>${s.name}</td><td>${modulesDone}/${s.modules.length}</td>
+      <td>${s.final_exam_passed ? "Passed" : "—"}</td>
+      <td>${s.certificate_issued ? s.verification_id : "—"}</td></tr>`;
+  });
+  html += `</table></div>
+  <div class="card">
+    <p class="module-title">Grade an assignment submission</p>
+    <input type="text" id="grade-sub-id" placeholder="Submission ID (student sees this after submitting)">
+    <input type="text" id="grade-score" placeholder="Score 0-4">
+    <button class="primary" onclick="gradeSubmission()">Submit grade</button>
+    <div id="grade-result"></div>
+  </div>`;
+  app.innerHTML = html;
+}
+async function gradeSubmission() {
+  const id = document.getElementById("grade-sub-id").value.trim();
+  const score = parseFloat(document.getElementById("grade-score").value);
+  try {
+    const result = await api(`/submissions/${id}/grade`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ facilitator_id: FACILITATOR_ID, score }),
+    });
+    document.getElementById("grade-result").innerHTML =
+      `<div class="result pass">Graded ${result.score}/4.${result.certificate_issued ? " Certificate issued: " + result.verification_id : ""}</div>`;
+  } catch (e) {
+    document.getElementById("grade-result").innerHTML = `<div class="result fail">${e.message}</div>`;
+  }
+}
+
+// ---------- Parent ----------
+async function renderParent() {
+  app.innerHTML = "<p class='quiet'>Loading…</p>";
+  const p = await api(`/parents/${PARENT_ID}/child-progress`);
+  app.innerHTML = `<div class="card">
+    <p class="module-title">${p.child_name}</p>
+    <p class="quiet">${p.course}</p>
+    <p>Modules completed: ${p.modules_completed} / ${p.modules_total}</p>
+    <p>Certificate: ${p.certificate_issued ? "Issued" : "Not yet"}</p>
+    <p class="quiet">Parents see completion and certificate status only — no scores or quiz content, by design.</p>
+  </div>`;
+}
+
+// ---------- Certificate verification (public) ----------
+function renderVerify() {
+  app.innerHTML = `<div class="card">
+    <p class="module-title">Verify a Gobez Certificate</p>
+    <input type="text" id="verify-id" placeholder="Verification ID">
+    <button class="primary" onclick="doVerify()">Check</button>
+    <div id="verify-result"></div>
+  </div>`;
+}
+async function doVerify() {
+  const id = document.getElementById("verify-id").value.trim();
+  try {
+    const r = await api(`/certificates/verify/${id}`);
+    document.getElementById("verify-result").innerHTML = `<div class="result pass">
+      Valid — ${r.student_name}, ${r.course}, issued ${r.issue_date}.</div>`;
+  } catch (e) {
+    document.getElementById("verify-result").innerHTML = `<div class="result fail">${e.message}</div>`;
+  }
+}
+
+render();
+
+// ---------- PWA: installable + works offline ----------
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+
+let deferredInstallPrompt = null;
+const installBar = document.getElementById("install-bar");
+const installBtn = document.getElementById("install-btn");
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installBar.style.display = "flex"; // browser confirms it's actually installable
+});
+
+installBtn.onclick = async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installBar.style.display = "none";
+};
+
+window.addEventListener("appinstalled", () => {
+  installBar.style.display = "none";
+});
+</script>
+</body>
+</html>
