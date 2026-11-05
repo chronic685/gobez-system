@@ -1,19 +1,39 @@
 """Pydantic request/response shapes for the API."""
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
+
+# ---------- Auth ----------
+
+class SignupIn(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+    role: str  # student | facilitator | parent -- admin/school_admin are rejected at signup, see main.py
+    child_email: Optional[str] = None  # parents only: links to the student's account
+    school_id: Optional[int] = None  # required for student and facilitator; must be a real school
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user_id: int
+    name: str
+    role: str
+
+
+# ---------- Assessment ----------
 
 class QuizSubmitIn(BaseModel):
-    student_id: int
     answers: list[int]
 
 
-class AssignmentSubmitIn(BaseModel):
-    student_id: int
-
-
 class AssignmentGradeIn(BaseModel):
-    facilitator_id: int
     score: float
 
 
@@ -35,58 +55,71 @@ class QuestionIn(BaseModel):
 
 
 class AdminCourseIn(BaseModel):
-    admin_id: int
     title: str
     track: str
     duration_weeks: int
 
 
 class AdminCourseUpdateIn(BaseModel):
-    admin_id: int
     title: Optional[str] = None
     track: Optional[str] = None
     duration_weeks: Optional[int] = None
 
 
 class AdminModuleIn(BaseModel):
-    admin_id: int
     week_number: int
     title: str
 
 
 class AdminChapterIn(BaseModel):
-    admin_id: int
     order_index: int
     title: str
     lesson_content: str
 
 
 class AdminChapterUpdateIn(BaseModel):
-    admin_id: int
     title: Optional[str] = None
     lesson_content: Optional[str] = None
 
 
 class AdminQuizIn(BaseModel):
-    admin_id: int
     pass_mark_percent: float = 70.0
     max_retakes: Optional[int] = None  # None = unlimited (chapter quizzes default to this)
     questions: list[QuestionIn] = []
 
 
 class AdminQuizUpdateIn(BaseModel):
-    admin_id: int
     pass_mark_percent: Optional[float] = None
     max_retakes: Optional[int] = None
     clear_max_retakes: bool = False  # set true to make retakes unlimited again (max_retakes=None)
 
 
 class AdminQuestionsAppendIn(BaseModel):
-    admin_id: int
     questions: list[QuestionIn]
 
 
 class AdminAssignmentIn(BaseModel):
-    admin_id: int
     title: str
     description: str
+
+
+class AdminCohortIn(BaseModel):
+    track: str
+    facilitator_id: int
+    school_id: Optional[int] = None  # optional; if given it must match the facilitator's school
+
+
+class AdminSchoolIn(BaseModel):
+    name: str
+    contact_email: Optional[str] = None
+
+
+class AdminSchoolAdminIn(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+
+
+class SchoolAdminCohortIn(BaseModel):
+    track: str
+    facilitator_id: int

@@ -1,20 +1,19 @@
-"""Admin content-authoring API.
+"""Admin content-authoring and user/cohort management API.
 
 The System Design Plan's User Roles & Permissions table says the Program/
 Content Lead (Admin) role can "create and edit courses, modules, chapters,
-quizzes, exams, and certificate rules." Only the *structure* and the first
-course's *seed data* got built for that -- there was no way to add a course
-without writing a new Python script like seed_data.py. These routes close
-that gap: every piece of course content (course, module, chapter, chapter
-quiz, module exam, final exam, assignment, and individual questions) can be
-created or edited over the API instead.
+quizzes, exams, and certificate rules." These routes cover that: every
+piece of course content (course, module, chapter, chapter quiz, module
+exam, final exam, assignment, and individual questions) can be created or
+edited over the API, plus the user/cohort management an admin needs to
+actually run a cohort (list users, stand up a cohort, enroll a student
+into one).
 
-There is still no content-authoring UI -- these are meant to be called from
-the auto-generated docs at /docs, or a tool like curl/Postman. Every route
-requires an existing user with role "admin" (passed as admin_id in the
-request body, or as a query parameter on the one GET route), the same
-_require_role pattern main.py uses for everything else. seed_data.py seeds
-one demo admin for trying these out.
+There is still no content-authoring UI beyond the simple page at
+/admin.html -- these are meant to be called from there, from the
+auto-generated docs at /docs, or a tool like curl/Postman. Every route
+requires a valid admin JWT (Authorization: Bearer <token>, from
+POST /auth/login) -- see auth.py's require_role.
 
 Typical order to build a brand-new course from scratch:
   1. POST /admin/courses                          -> course_id
@@ -28,24 +27,24 @@ Use POST /admin/quizzes/{quiz_id}/questions afterward to grow any quiz's
 question bank without creating a second quiz, and the PATCH routes to edit
 a course's details, a chapter's lesson content, or a quiz's pass mark /
 retake limit after the fact.
+
+To stand up a cohort once accounts exist (via /auth/signup):
+  1. GET  /admin/users?role=facilitator            -> find the facilitator's id
+  2. POST /admin/cohorts                           -> cohort_id
+  3. GET  /admin/users?role=student                 -> find each student's id
+  4. POST /admin/cohorts/{cohort_id}/enroll/{student_id}  -> repeat per student
 """
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 import models
 import schemas
+from auth import hash_password, require_role
 from database import get_db
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-
-
-def _require_admin(db: Session, admin_id: int) -> models.User:
-    user = db.get(models.User, admin_id)
-    if user is None:
-        raise HTTPException(404, "No such user.")
-    if user.role != "admin":
-        raise HTTPException(403, f"Role '{user.role}' cannot administer content.")
-    return user
 
 
 def _validate_questions(questions: list[schemas.QuestionIn]) -> None:
@@ -61,8 +60,7 @@ def _validate_questions(questions: list[schemas.QuestionIn]) -> None:
 # ---------- Courses ----------
 
 @router.post("/courses")
-def create_course(body: schemas.AdminCourseIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def create_course(body: schemas.AdminCourseIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     course = models.Course(title=body.title, track=body.track, duration_weeks=body.duration_weeks)
     db.add(course)
     db.commit()
@@ -71,8 +69,7 @@ def create_course(body: schemas.AdminCourseIn, db: Session = Depends(get_db)):
 
 
 @router.get("/courses")
-def list_courses(admin_id: int, db: Session = Depends(get_db)):
-    _require_admin(db, admin_id)
+def list_courses(db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     return [
         {
             "id": c.id,
@@ -86,8 +83,7 @@ def list_courses(admin_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/courses/{course_id}")
-def update_course(course_id: int, body: schemas.AdminCourseUpdateIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def update_course(course_id: int, body: schemas.AdminCourseUpdateIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     course = db.get(models.Course, course_id)
     if course is None:
         raise HTTPException(404, "No such course.")
@@ -105,8 +101,7 @@ def update_course(course_id: int, body: schemas.AdminCourseUpdateIn, db: Session
 # ---------- Modules ----------
 
 @router.post("/courses/{course_id}/modules")
-def create_module(course_id: int, body: schemas.AdminModuleIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def create_module(course_id: int, body: schemas.AdminModuleIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     course = db.get(models.Course, course_id)
     if course is None:
         raise HTTPException(404, "No such course.")
@@ -120,8 +115,7 @@ def create_module(course_id: int, body: schemas.AdminModuleIn, db: Session = Dep
 # ---------- Chapters ----------
 
 @router.post("/modules/{module_id}/chapters")
-def create_chapter(module_id: int, body: schemas.AdminChapterIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def create_chapter(module_id: int, body: schemas.AdminChapterIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     module = db.get(models.Module, module_id)
     if module is None:
         raise HTTPException(404, "No such module.")
@@ -138,8 +132,7 @@ def create_chapter(module_id: int, body: schemas.AdminChapterIn, db: Session = D
 
 
 @router.patch("/chapters/{chapter_id}")
-def update_chapter(chapter_id: int, body: schemas.AdminChapterUpdateIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def update_chapter(chapter_id: int, body: schemas.AdminChapterUpdateIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     chapter = db.get(models.Chapter, chapter_id)
     if chapter is None:
         raise HTTPException(404, "No such chapter.")
@@ -155,8 +148,7 @@ def update_chapter(chapter_id: int, body: schemas.AdminChapterUpdateIn, db: Sess
 # ---------- Quizzes & exams ----------
 
 @router.post("/chapters/{chapter_id}/quiz")
-def create_chapter_quiz(chapter_id: int, body: schemas.AdminQuizIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def create_chapter_quiz(chapter_id: int, body: schemas.AdminQuizIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     chapter = db.get(models.Chapter, chapter_id)
     if chapter is None:
         raise HTTPException(404, "No such chapter.")
@@ -177,8 +169,7 @@ def create_chapter_quiz(chapter_id: int, body: schemas.AdminQuizIn, db: Session 
 
 
 @router.post("/modules/{module_id}/exam")
-def create_module_exam(module_id: int, body: schemas.AdminQuizIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def create_module_exam(module_id: int, body: schemas.AdminQuizIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     module = db.get(models.Module, module_id)
     if module is None:
         raise HTTPException(404, "No such module.")
@@ -200,8 +191,7 @@ def create_module_exam(module_id: int, body: schemas.AdminQuizIn, db: Session = 
 
 
 @router.post("/courses/{course_id}/final-exam")
-def create_final_exam(course_id: int, body: schemas.AdminQuizIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def create_final_exam(course_id: int, body: schemas.AdminQuizIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     course = db.get(models.Course, course_id)
     if course is None:
         raise HTTPException(404, "No such course.")
@@ -223,8 +213,7 @@ def create_final_exam(course_id: int, body: schemas.AdminQuizIn, db: Session = D
 
 
 @router.post("/quizzes/{quiz_id}/questions")
-def add_questions(quiz_id: int, body: schemas.AdminQuestionsAppendIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def add_questions(quiz_id: int, body: schemas.AdminQuestionsAppendIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     quiz = db.get(models.Quiz, quiz_id)
     if quiz is None:
         raise HTTPException(404, "No such quiz.")
@@ -237,8 +226,7 @@ def add_questions(quiz_id: int, body: schemas.AdminQuestionsAppendIn, db: Sessio
 
 
 @router.patch("/quizzes/{quiz_id}")
-def update_quiz(quiz_id: int, body: schemas.AdminQuizUpdateIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def update_quiz(quiz_id: int, body: schemas.AdminQuizUpdateIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     quiz = db.get(models.Quiz, quiz_id)
     if quiz is None:
         raise HTTPException(404, "No such quiz.")
@@ -256,8 +244,7 @@ def update_quiz(quiz_id: int, body: schemas.AdminQuizUpdateIn, db: Session = Dep
 # ---------- Assignments ----------
 
 @router.post("/modules/{module_id}/assignment")
-def create_assignment(module_id: int, body: schemas.AdminAssignmentIn, db: Session = Depends(get_db)):
-    _require_admin(db, body.admin_id)
+def create_assignment(module_id: int, body: schemas.AdminAssignmentIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
     module = db.get(models.Module, module_id)
     if module is None:
         raise HTTPException(404, "No such module.")
@@ -268,3 +255,99 @@ def create_assignment(module_id: int, body: schemas.AdminAssignmentIn, db: Sessi
     db.commit()
     db.refresh(assignment)
     return {"id": assignment.id, "module_id": module_id, "title": assignment.title}
+
+
+# ---------- Users & cohorts ----------
+
+@router.get("/users")
+def list_users(role: str | None = None, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
+    q = db.query(models.User)
+    if role is not None:
+        q = q.filter_by(role=role)
+    return [
+        {"id": u.id, "name": u.name, "email": u.email, "role": u.role,
+         "cohort_id": u.cohort_id, "school_id": u.school_id}
+        for u in q.all()
+    ]
+
+
+@router.post("/cohorts")
+def create_cohort(body: schemas.AdminCohortIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
+    facilitator = db.get(models.User, body.facilitator_id)
+    if facilitator is None or facilitator.role != "facilitator":
+        raise HTTPException(400, "facilitator_id must belong to an existing facilitator account.")
+    if facilitator.school_id is None:
+        raise HTTPException(400, "That facilitator isn't assigned to a school, so a cohort can't be created for them.")
+    # A cohort belongs to its facilitator's school. If the caller also names a
+    # school_id, it must be that same school.
+    if body.school_id is not None and body.school_id != facilitator.school_id:
+        raise HTTPException(400, "The facilitator must belong to the same school as the cohort.")
+    cohort = models.Cohort(
+        track=body.track, start_date=datetime.now(timezone.utc),
+        facilitator_id=body.facilitator_id, school_id=facilitator.school_id,
+    )
+    db.add(cohort)
+    db.commit()
+    db.refresh(cohort)
+    return {"id": cohort.id, "track": cohort.track, "facilitator_id": cohort.facilitator_id,
+            "school_id": cohort.school_id}
+
+
+@router.post("/cohorts/{cohort_id}/enroll/{student_id}")
+def enroll_student(cohort_id: int, student_id: int, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
+    cohort = db.get(models.Cohort, cohort_id)
+    if cohort is None:
+        raise HTTPException(404, "No such cohort.")
+    student = db.get(models.User, student_id)
+    if student is None or student.role != "student":
+        raise HTTPException(400, "student_id must belong to an existing student account.")
+    if student.school_id != cohort.school_id:
+        raise HTTPException(400, "A student can only be enrolled in a cohort at their own school.")
+    student.cohort_id = cohort_id
+    db.commit()
+    return {"student_id": student_id, "cohort_id": cohort_id}
+
+
+# ---------- Schools (platform admin only) ----------
+
+@router.post("/schools")
+def create_school(body: schemas.AdminSchoolIn, db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(400, "School name can't be empty.")
+    school = models.School(name=name, contact_email=body.contact_email)
+    db.add(school)
+    db.commit()
+    db.refresh(school)
+    return {"id": school.id, "name": school.name, "contact_email": school.contact_email}
+
+
+@router.get("/schools")
+def list_schools(db: Session = Depends(get_db), _admin=Depends(require_role("admin"))):
+    return [
+        {"id": s.id, "name": s.name, "contact_email": s.contact_email}
+        for s in db.query(models.School).order_by(models.School.name).all()
+    ]
+
+
+@router.post("/schools/{school_id}/school-admins")
+def create_school_admin(
+    school_id: int, body: schemas.AdminSchoolAdminIn,
+    db: Session = Depends(get_db), _admin=Depends(require_role("admin")),
+):
+    """The only way a school_admin account comes to exist -- self-signup is
+    blocked for this role."""
+    if db.get(models.School, school_id) is None:
+        raise HTTPException(404, "No such school.")
+    if len(body.password) < 8:
+        raise HTTPException(400, "Password must be at least 8 characters.")
+    if db.query(models.User).filter_by(email=body.email).first() is not None:
+        raise HTTPException(400, "An account with that email already exists.")
+    user = models.User(
+        name=body.name, email=body.email, hashed_password=hash_password(body.password),
+        role="school_admin", school_id=school_id,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "school_id": school_id}

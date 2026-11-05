@@ -18,29 +18,43 @@ the System Design Plan.
   step — the instant a student's record shows every chapter quiz passed,
   every module exam passed, the final exam passed, and every assignment
   graded 2 or higher. Each certificate gets a public verification ID.
+- **Real authentication**: signup and login with hashed passwords (bcrypt)
+  and signed JWTs (`POST /auth/signup`, `POST /auth/login`, `GET /auth/me`).
+  Every endpoint that acts as a particular user takes that identity from
+  the caller's `Authorization: Bearer <token>` header, never from an id in
+  the request — a student can no longer submit a quiz "as" another student
+  just by changing a number in the JSON, which the old demo-id design
+  allowed. Admin accounts can't self-signup (see "Roles" below); content-
+  reading endpoints — course outline, a chapter's lesson+quiz, a quiz's
+  questions, certificate verification — stay public reads on purpose, the
+  same way certificate verification always was.
 - **Roles**: student, facilitator, admin, parent. Every endpoint that
   *changes* data (submitting a quiz/assignment, grading one) checks the
-  caller's role server-side, not just in the UI — a non-student id can't
-  submit a quiz, and a facilitator can only grade students in a cohort they
-  actually lead. The parent summary endpoint returns completion and
-  certificate status only, never scores or quiz content. There's no
-  login/session layer yet (see "Out of scope" below), so the content-reading
-  endpoints — course outline, a chapter's lesson+quiz, a quiz's questions —
-  don't check who's asking; they're public reads in this prototype, the same
-  way the certificate-verification endpoint is on purpose.
+  caller's role server-side, not just in the UI — only a student's own
+  token can submit as that student, and a facilitator can only grade
+  students in a cohort they actually lead. The parent summary endpoint
+  returns completion and certificate status only, never scores or quiz
+  content. Students, facilitators, and parents can self-signup; admin
+  accounts are created by seeding or by an existing admin.
 - **Progress tracking**: a student dashboard, a facilitator cohort overview,
   and a parent view, each showing only what that role is allowed to see.
 - **Admin content-authoring UI + API**: a web page at `/admin.html` to
   create and edit courses, modules, chapters, quizzes (with a question
   builder), exams, and assignments — no more writing a Python script or
   calling the API by hand to add a course (see "Adding a new course"
-  below). Everything the UI does goes through the same admin API,
-  role-checked the same way as everything else, admin only.
-- **Automated test suite**: 53 pytest tests (`backend/tests/`) covering the
-  assessment engine, certification logic, role enforcement on every
-  endpoint, and the admin content-authoring API — including a test that
-  builds a course from nothing straight through to a certificate, the same
-  way the admin UI does.
+  below). Also covers the user/cohort management an admin needs day to
+  day: listing accounts, standing up a cohort, and enrolling a student into
+  one. Everything the UI does goes through the same admin API, role-checked
+  the same way as everything else, admin only (logged in — see "Running
+  it" below).
+- **Real database support**: SQLite by default (zero setup), or a real
+  Postgres server by setting the `DATABASE_URL` environment variable —
+  nothing else in the code changes either way (see "Deploying it" below).
+- **Automated test suite**: 69 pytest tests (`backend/tests/`) covering
+  signup/login, the assessment engine, certification logic, role
+  enforcement via JWT on every endpoint, and the admin content-authoring +
+  user/cohort API — including a test that builds a course from nothing
+  straight through to a certificate, the same way the admin UI does.
 - **Installable web app (PWA)**: a manifest + service worker, so on a phone
   or laptop the browser offers "Install" (an "Install" bar also appears
   in-page when the browser judges it installable) and it opens as its own
@@ -66,9 +80,10 @@ topics for this course were designed during the build, since no planning
 document specifies them at that level of detail.
 
 Also out of scope, by design (see the System Design Plan's Open Decisions):
-authentication/login (demo uses fixed IDs, and — see "Roles" above — the
-content-reading endpoints are open reads rather than permission-checked),
-hosting choice, offline sync, and certificate visual design.
+offline sync and certificate visual design. Authentication and a real
+database are now in (see above) — what's still missing on the hosting side
+is an actual deployment running continuously with a real domain and HTTPS;
+"Deploying it" below covers getting there.
 
 ## Running it
 
@@ -97,41 +112,61 @@ py -m uvicorn main:app --port 8000
 ```
 
 Then open `http://localhost:8000/` — it serves the frontend and the API from
-the same origin. Use the role buttons at the top (Student / Facilitator /
-Parent / Verify certificate) to see each view; there's no login screen in
-this prototype, each button is a fixed demo user (student id 2, facilitator
-id 1, parent id 3). The seed script prints the actual ids (and the cohort
-id, and a demo admin id) it created — use those if they differ.
+the same origin. Log in with one of the demo accounts the seed script just
+printed (also listed here — password is the same for all of them):
+
+| Role        | Email                        | Password      |
+|-------------|------------------------------|---------------|
+| Student     | `student@gobez-demo.com`     | `password123` |
+| Facilitator | `facilitator@gobez-demo.com` | `password123` |
+| Parent      | `parent@gobez-demo.com`      | `password123` |
+| Admin       | `admin@gobez-demo.com`       | `password123` |
+
+Or tap "Sign up" to create a brand-new student, facilitator, or parent
+account (parents link to their child by the child's account email); admin
+accounts can't self-signup, by design — see "Roles" above. The session
+(a JWT) is kept in the browser's local storage, so staying logged in across
+visits works like any real app. "Verify certificate" works without logging
+in, same as before.
+
+By default every login is good for 7 days and is signed with an insecure
+development secret printed as a warning in the server's console — see
+"Deploying it" below for setting a real one before this runs anywhere
+other than your own machine.
 
 API docs (auto-generated): `http://localhost:8000/docs`
 
 ## Adding a new course
 
-Open `http://localhost:8000/admin.html` — enter the admin user id the seed
-script printed (role `admin`; the seed creates one), then create a course
-and add modules, chapters (with their quiz, built question by question),
-an assignment, a module exam, and a final exam, all from forms. No Python
-script needed.
+Open `http://localhost:8000/admin.html` and log in with the admin demo
+account (or any admin account) — then create a course and add modules,
+chapters (with their quiz, built question by question), an assignment, a
+module exam, and a final exam, all from forms. No Python script needed.
 
 Everything the page does is just calling the admin API below, so scripting
 a course instead (useful for bulk-importing many questions at once) works
-exactly as well. Every route under `/admin` requires an existing user with
-role `admin` (passed as `admin_id`); call these from
-`http://localhost:8000/docs` or with curl/Postman:
+exactly as well. Every route under `/admin` requires a valid admin JWT
+(`Authorization: Bearer <token>`, from `POST /auth/login`); call these
+from `http://localhost:8000/docs` (click "Authorize" and paste the token)
+or with curl/Postman:
 
 ```
-POST /admin/courses                        {admin_id, title, track, duration_weeks}
-POST /admin/courses/{course_id}/modules    {admin_id, week_number, title}
-POST /admin/modules/{module_id}/chapters   {admin_id, order_index, title, lesson_content}
-POST /admin/chapters/{chapter_id}/quiz     {admin_id, pass_mark_percent?, max_retakes?, questions: [...]}
-POST /admin/modules/{module_id}/assignment {admin_id, title, description}
-POST /admin/modules/{module_id}/exam       {admin_id, pass_mark_percent?, max_retakes?, questions: [...]}
-POST /admin/courses/{course_id}/final-exam {admin_id, pass_mark_percent?, max_retakes?, questions: [...]}
-POST /admin/quizzes/{quiz_id}/questions    {admin_id, questions: [...]}   -- grow a question bank later
-PATCH /admin/courses/{course_id}           {admin_id, title?, track?, duration_weeks?}
-PATCH /admin/chapters/{chapter_id}         {admin_id, title?, lesson_content?}
-PATCH /admin/quizzes/{quiz_id}             {admin_id, pass_mark_percent?, max_retakes?, clear_max_retakes?}
-GET  /admin/courses?admin_id=...           -- list every course and its module count
+POST /admin/courses                        {title, track, duration_weeks}
+POST /admin/courses/{course_id}/modules    {week_number, title}
+POST /admin/modules/{module_id}/chapters   {order_index, title, lesson_content}
+POST /admin/chapters/{chapter_id}/quiz     {pass_mark_percent?, max_retakes?, questions: [...]}
+POST /admin/modules/{module_id}/assignment {title, description}
+POST /admin/modules/{module_id}/exam       {pass_mark_percent?, max_retakes?, questions: [...]}
+POST /admin/courses/{course_id}/final-exam {pass_mark_percent?, max_retakes?, questions: [...]}
+POST /admin/quizzes/{quiz_id}/questions    {questions: [...]}   -- grow a question bank later
+PATCH /admin/courses/{course_id}           {title?, track?, duration_weeks?}
+PATCH /admin/chapters/{chapter_id}         {title?, lesson_content?}
+PATCH /admin/quizzes/{quiz_id}             {pass_mark_percent?, max_retakes?, clear_max_retakes?}
+GET  /admin/courses                        -- list every course and its module count
+
+GET  /admin/users?role=...                 -- list accounts, optionally filtered by role
+POST /admin/cohorts                        {track, facilitator_id}
+POST /admin/cohorts/{cohort_id}/enroll/{student_id}
 ```
 
 Each `questions` entry is `{"text": "...", "choices": ["...", "..."], "correct_index": 0}` —
@@ -141,7 +176,7 @@ admin page) works immediately through the normal student/facilitator/
 parent endpoints and the same assessment and certification logic as the
 hand-authored course — there's no special-casing between the two. See
 `backend/admin.py` for the full set of routes and the order they're meant
-to be called in.
+to be called in, including standing up a new cohort once accounts exist.
 
 To try installing it: open `http://localhost:8000/` on a phone on the same
 network (or in a desktop browser), and either tap the in-page "Install" bar
@@ -157,36 +192,43 @@ pip install pytest httpx --break-system-packages   # if not already installed
 pytest
 ```
 
-53 tests, all against an in-memory SQLite database created fresh per test —
-running them never touches your real `gobez.db`. They cover: quiz scoring
-and answer validation, retake limits, chapter/module/final-exam gating,
-assignment grading and cohort ownership, certificate issuance (every
-condition, and idempotency), role enforcement on every endpoint in
-`main.py`, and the admin API (validation, duplicate protection, PATCH
-edits, and a full build-a-course-to-certificate integration test).
+69 tests, all against an in-memory SQLite database created fresh per test —
+running them never touches your real `gobez.db`. They cover: signup/login
+(including duplicate-email and wrong-password rejection, and a parent
+linking to their child by email), quiz scoring and answer validation,
+retake limits, chapter/module/final-exam gating, assignment grading and
+cohort ownership, certificate issuance (every condition, and idempotency),
+JWT-based role enforcement on every endpoint in `main.py`, and the admin
+API (validation, duplicate protection, PATCH edits, user/cohort
+management, and a full build-a-course-to-certificate integration test).
 
 ## Where things live
 
 ```
 backend/
   models.py       SQLAlchemy models — the Data Model table, as code
+  auth.py         Password hashing (bcrypt) + JWT issuing/verification,
+                  and the get_current_user / require_role dependencies
   assessment.py   Assessment Engine + Certification Logic — the grading,
                   gating, and auto-issuance rules
   seed_data.py    The real course content: lessons, 264 real quiz
-                  questions, 12 assignments
+                  questions, 12 assignments, plus demo login credentials
   main.py         The API — one route per System Design Plan section
-  admin.py        Admin content-authoring API — create/edit courses, modules,
-                  chapters, quizzes, assignments without writing Python
+  admin.py        Admin content-authoring + user/cohort management API
   schemas.py      Request/response shapes
+  database.py     SQLite by default; reads DATABASE_URL for Postgres
   tests/          Automated pytest suite (see "Running the tests" above)
 frontend/
   index.html      Mobile-first, no frameworks, inline CSS/JS — matches the
-                  System Design Plan's low-bandwidth requirement
-  admin.html      Admin content-authoring page — forms over the admin API,
-                  same house style as index.html
+                  System Design Plan's low-bandwidth requirement; login/
+                  signup screens plus the student/facilitator/parent views
+  admin.html      Admin content-authoring page — login, then forms over
+                  the admin API, same house style as index.html
   manifest.json   App name, icons, and display mode — what makes it installable
   sw.js           Service worker — app-shell + last-seen-data offline cache
   icons/          App icons used on the home screen once installed
+render.yaml       Render Blueprint — deploys the backend + a managed
+                  Postgres database (see "Deploying it" below)
 ```
 
 ## What this proves, concretely
@@ -212,11 +254,48 @@ building this, not just written down:
   with no Python script, was taken by a student from chapter quiz through
   to a certificate during testing — the admin-authored path and the
   hand-seeded path run through identical logic.
+- A student's own JWT is the only way to act as that student — submitting
+  a quiz or assignment with no token, someone else's token, or the wrong
+  role's token is refused, not just hidden in the UI.
+- The exact same code ran against SQLite locally and, with only
+  `DATABASE_URL` changed, against Postgres — nothing in `models.py`,
+  `assessment.py`, or `main.py` is SQLite-specific.
+
+## Deploying it
+
+`render.yaml` is a [Render Blueprint](https://render.com/docs/blueprint-spec):
+it deploys the FastAPI backend as a web service plus a real managed
+Postgres database, so this can run continuously with a public URL instead
+of only on your own machine. To use it:
+
+1. Push this repo to GitHub (if you haven't already).
+2. In the Render dashboard: **New +** → **Blueprint**, point it at the repo.
+   Render reads `render.yaml` and creates both the web service and the
+   database, wiring `DATABASE_URL` from one to the other automatically and
+   generating a random `JWT_SECRET` for you — neither needs to be typed in
+   by hand.
+3. Once it's deployed, seed the course content and demo accounts exactly
+   once, the same way you would locally: open the web service's **Shell**
+   tab in the Render dashboard and run `python seed_data.py`. Re-running it
+   later would raise a duplicate-email error on the demo accounts, which
+   is your signal it's already seeded — safe to ignore.
+4. Visit the service's `.onrender.com` URL. Everything else (signup,
+   login, the admin page, certificate verification) works exactly as it
+   does locally.
+
+Render's free tier is enough to try this; it sleeps after inactivity and
+has real limits, so a real pilot cohort should move to a paid plan before
+launch. Deploying anywhere else that can run a Python web service and give
+you a Postgres connection string works the same way — set `DATABASE_URL`
+and `JWT_SECRET` as environment variables and run
+`uvicorn main:app --host 0.0.0.0 --port $PORT`.
 
 ## Next steps (from the System Design Plan's Open Decisions)
 
-- Pick a hosting/tech stack for anything beyond one pilot cohort (SQLite is
-  fine for this; it is not for 500 concurrent students).
+- Actually deploy it (see "Deploying it" above) rather than only running
+  it locally, before a real pilot cohort starts.
 - Decide on certificate visual design and offline support before the real
   pilot launches.
-- Add real authentication once this moves beyond a single demo cohort.
+- Consider a "forgot password" flow and email verification before this
+  reaches real students outside a trusted pilot — the current signup
+  trusts whatever email address is typed in.

@@ -1,0 +1,229 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gobez School Admin</title>
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+  :root{--ink:#1a1a1a;--quiet:#666;--edge:#ddd;--accent:#2563eb;--good:#15803d;--bad:#b91c1c;--bg:#fafafa}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
+  header{background:#fff;border-bottom:1px solid var(--edge);padding:14px 16px;position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0 0 8px}
+  header .sub{font-size:13px;color:var(--quiet);margin:0 0 10px}
+  .adminbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .adminbar input{flex:1;min-width:140px;padding:8px;border:1px solid var(--edge);border-radius:6px;font-size:14px}
+  .adminbar button{padding:8px 12px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-size:14px}
+  .whoami{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--quiet)}
+  .whoami button{padding:5px 10px;background:#fff;border:1px solid var(--edge);border-radius:6px;font-size:12px}
+  main{max-width:720px;margin:0 auto;padding:16px}
+  .card{background:#fff;border:1px solid var(--edge);border-radius:10px;padding:16px;margin-bottom:14px}
+  .module-title{font-size:16px;font-weight:600;margin:0 0 4px}
+  .quiet{color:var(--quiet);font-size:13px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--edge)}
+  .row:first-of-type{border-top:none}
+  .pill{font-size:12px;padding:3px 9px;border-radius:999px;white-space:nowrap;background:#f1f5f9;color:var(--quiet)}
+  .pill.student{background:#dbeafe;color:#1d4ed8}
+  .pill.facilitator{background:#dcfce7;color:var(--good)}
+  .pill.school_admin{background:#fef3c7;color:#92400e}
+  button.primary{display:block;width:100%;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:15px;margin-top:10px;cursor:pointer}
+  a.linklike{color:var(--accent);text-decoration:none;font-size:14px;cursor:pointer}
+  .result{padding:10px;border-radius:8px;margin-top:10px;font-size:14px}
+  .result.pass{background:#dcfce7;color:var(--good)}
+  .result.fail{background:#fee2e2;color:var(--bad)}
+  input[type=text]{width:100%;padding:9px;border:1px solid var(--edge);border-radius:8px;font-size:14px;margin-bottom:8px}
+  select{width:100%;padding:10px;border:1px solid var(--edge);border-radius:8px;font-size:14px;margin-bottom:8px;background:#fff}
+  .filter{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .filter select{margin-bottom:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gobez School Admin</h1>
+  <p class="sub">Manage your own school's users and cohorts. Requires a school admin account, which the platform admin creates for you (it can't be self-signed-up). <a class="linklike" href="/">Student/facilitator app â†’</a> Â· <a class="linklike" href="/admin.html">Platform admin â†’</a></p>
+  <div id="login-bar" class="adminbar">
+    <input type="email" id="sa-email" placeholder="School admin email">
+    <input type="password" id="sa-password" placeholder="Password">
+    <button id="sa-login-btn">Log in</button>
+  </div>
+  <div id="whoami-bar" class="whoami" style="display:none">
+    <span id="whoami-text"></span>
+    <button id="logout-btn">Log out</button>
+  </div>
+  <p class="quiet" id="sa-status"></p>
+</header>
+<main id="app"><p class="quiet">Log in with a school admin account above to begin.</p></main>
+
+<script>
+const API = "";
+const TOKEN_KEY = "gobez_school_admin_token";
+let TOKEN = null, ME = null;
+try { TOKEN = localStorage.getItem(TOKEN_KEY) || null; } catch (e) { TOKEN = null; }
+const app = document.getElementById("app");
+const statusEl = document.getElementById("sa-status");
+const loginBar = document.getElementById("login-bar");
+const whoamiBar = document.getElementById("whoami-bar");
+const whoamiText = document.getElementById("whoami-text");
+
+async function api(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
+  const res = await fetch(API + path, Object.assign({}, opts, { headers }));
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : Array.isArray(data.detail) ? data.detail.map(d => d.msg).join("; ") : res.statusText);
+  return data;
+}
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function jsonPost(path, body) {
+  return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+document.getElementById("sa-login-btn").onclick = async () => {
+  const email = document.getElementById("sa-email").value.trim();
+  const password = document.getElementById("sa-password").value;
+  try {
+    const result = await jsonPost("/auth/login", { email, password });
+    if (result.role !== "school_admin") throw new Error(`This account's role is '${result.role}', not school_admin.`);
+    TOKEN = result.access_token;
+    try { localStorage.setItem(TOKEN_KEY, TOKEN); } catch (e) {}
+    statusEl.textContent = "";
+    await enterDashboard();
+  } catch (e) {
+    TOKEN = null;
+    statusEl.textContent = "Couldn't log in: " + e.message;
+  }
+};
+document.getElementById("logout-btn").onclick = () => {
+  TOKEN = null; ME = null;
+  try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  loginBar.style.display = "flex";
+  whoamiBar.style.display = "none";
+  app.innerHTML = `<p class="quiet">Log in with a school admin account above to begin.</p>`;
+};
+
+async function enterDashboard() {
+  ME = await api("/auth/me");
+  if (ME.role !== "school_admin") throw new Error("not a school admin");
+  loginBar.style.display = "none";
+  whoamiBar.style.display = "flex";
+  whoamiText.textContent = `Logged in as ${ME.name} (school admin)`;
+  await renderDashboard();
+}
+(async function resume() {
+  if (!TOKEN) return;
+  try { await enterDashboard(); }
+  catch (e) {
+    TOKEN = null;
+    try { localStorage.removeItem(TOKEN_KEY); } catch (err) {}
+  }
+})();
+
+// ---------- Dashboard (everything below is scoped to the caller's own school by the server) ----------
+let allUsers = [], cohorts = [], roleFilter = "";
+
+async function renderDashboard(notice) {
+  app.innerHTML = "<p class='quiet'>Loading your schoolâ€¦</p>";
+  try {
+    [allUsers, cohorts] = await Promise.all([api("/school-admin/users"), api("/school-admin/cohorts")]);
+  } catch (e) {
+    app.innerHTML = `<div class="card"><p class="result fail">${esc(e.message)}</p></div>`;
+    return;
+  }
+  const facilitators = allUsers.filter(u => u.role === "facilitator");
+  const students = allUsers.filter(u => u.role === "student");
+  const cohortName = id => { const c = cohorts.find(c => c.id === id); return c ? `Cohort ${c.id} (${c.track})` : null; };
+  const opts = (list, label) => list.map(x => `<option value="${x.id}">${esc(label(x))}</option>`).join("");
+
+  let html = notice ? `<div class="result pass">${esc(notice)}</div>` : "";
+
+  html += `<div class="card">
+    <p class="module-title">People at your school</p>
+    <div class="filter">
+      <label class="quiet" for="role-filter">Show</label>
+      <select id="role-filter" onchange="roleFilter=this.value; renderUsers()">
+        <option value="">Everyone</option>
+        <option value="student">Students</option>
+        <option value="facilitator">Facilitators</option>
+        <option value="school_admin">School admins</option>
+      </select>
+    </div>
+    <div id="user-list"></div>
+  </div>`;
+
+  html += `<div class="card">
+    <p class="module-title">Cohorts</p>`;
+  if (cohorts.length === 0) html += `<p class="quiet">No cohorts yet â€” create one below.</p>`;
+  cohorts.forEach(c => {
+    const n = students.filter(s => s.cohort_id === c.id).length;
+    html += `<div class="row"><div><strong>Cohort ${c.id}</strong> <span class="quiet">${esc(c.track)}</span><br>
+      <span class="quiet">Facilitator: ${esc(c.facilitator_name || "none")} Â· ${n} student(s)</span></div></div>`;
+  });
+  html += `</div>`;
+
+  html += `<div class="card">
+    <p class="module-title">Create a cohort</p>`;
+  if (facilitators.length === 0) {
+    html += `<p class="quiet">Your school has no facilitators yet. A facilitator can sign up on the main app and pick your school.</p>`;
+  } else {
+    html += `<input type="text" id="cc-track" placeholder="Track (e.g. Grade 9-10)">
+      <select id="cc-facilitator">${opts(facilitators, f => `${f.name} (${f.email})`)}</select>
+      <div id="cc-result"></div>
+      <button class="primary" onclick="createCohort()">Create cohort</button>`;
+  }
+  html += `</div>`;
+
+  html += `<div class="card">
+    <p class="module-title">Enroll a student in a cohort</p>`;
+  if (students.length === 0 || cohorts.length === 0) {
+    html += `<p class="quiet">You need at least one student and one cohort at your school first.</p>`;
+  } else {
+    html += `<select id="en-student">${opts(students, s => `${s.name} (${s.email})${s.cohort_id ? " â€” in " + (cohortName(s.cohort_id) || "a cohort") : ""}`)}</select>
+      <select id="en-cohort">${opts(cohorts, c => `Cohort ${c.id} â€” ${c.track} (${c.facilitator_name || "no facilitator"})`)}</select>
+      <div id="en-result"></div>
+      <button class="primary" onclick="enrollStudent()">Enroll student</button>`;
+  }
+  html += `</div>`;
+
+  app.innerHTML = html;
+  document.getElementById("role-filter").value = roleFilter;
+  renderUsers();
+}
+
+function renderUsers() {
+  const shown = roleFilter ? allUsers.filter(u => u.role === roleFilter) : allUsers;
+  const cohortLabel = id => id ? `cohort ${id}` : "no cohort";
+  document.getElementById("user-list").innerHTML = shown.length === 0
+    ? `<p class="quiet">No users with that role at your school.</p>`
+    : shown.map(u => `<div class="row"><div><strong>${esc(u.name)}</strong><br>
+        <span class="quiet">${esc(u.email)}${u.role === "student" ? " Â· " + cohortLabel(u.cohort_id) : ""}</span></div>
+        <span class="pill ${esc(u.role)}">${esc(u.role.replace("_", " "))}</span></div>`).join("");
+}
+
+async function createCohort() {
+  const track = document.getElementById("cc-track").value.trim();
+  const facilitator_id = parseInt(document.getElementById("cc-facilitator").value, 10);
+  const box = document.getElementById("cc-result");
+  if (!track) { box.innerHTML = `<div class="result fail">Enter a track.</div>`; return; }
+  try {
+    const c = await jsonPost("/school-admin/cohorts", { track, facilitator_id });
+    renderDashboard(`Created cohort ${c.id} (${c.track}).`);
+  } catch (e) {
+    box.innerHTML = `<div class="result fail">${esc(e.message)}</div>`;
+  }
+}
+async function enrollStudent() {
+  const student_id = parseInt(document.getElementById("en-student").value, 10);
+  const cohort_id = parseInt(document.getElementById("en-cohort").value, 10);
+  const box = document.getElementById("en-result");
+  try {
+    await api(`/school-admin/cohorts/${cohort_id}/enroll/${student_id}`, { method: "POST" });
+    renderDashboard(`Enrolled student ${student_id} in cohort ${cohort_id}.`);
+  } catch (e) {
+    box.innerHTML = `<div class="result fail">${esc(e.message)}</div>`;
+  }
+}
+</script>
+</body>
+</html>

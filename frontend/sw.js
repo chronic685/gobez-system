@@ -4,7 +4,9 @@
 // requirement. API data is always fetched fresh when possible; only the
 // last-seen copy is used as a fallback when the network fails.
 
-const SHELL_CACHE = "gobez-shell-v1";
+// Bumped to v2 so devices that cached the old index.html pick up the new
+// signup form (the shell is cache-first, so an unchanged name would never refresh).
+const SHELL_CACHE = "gobez-shell-v2";
 const DATA_CACHE = "gobez-data-v1";
 
 const SHELL_FILES = [
@@ -17,7 +19,12 @@ const SHELL_FILES = [
 const API_PREFIXES = [
   "/courses/", "/chapters/", "/quizzes/", "/students/",
   "/facilitator/", "/parents/", "/certificates/", "/assignments/",
+  "/schools", // public school list for the signup picker: must not go stale
 ];
+
+// Authenticated management APIs: never serve these from a cache. Left to the
+// shell's cache-first path they'd show stale lists after every create/enroll.
+const BYPASS_PREFIXES = ["/admin/", "/school-admin/", "/auth/"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -48,6 +55,8 @@ function isApiGet(request) {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return; // never intercept writes (submit/grade)
+  const reqPath = new URL(request.url).pathname;
+  if (BYPASS_PREFIXES.some((p) => reqPath.startsWith(p))) return; // straight to network
 
   if (isApiGet(request)) {
     // Network-first: always prefer live data, fall back to the last

@@ -1,9 +1,11 @@
 """Database engine and session setup.
 
-SQLite by design: the System Design Plan calls for low ongoing cost, and this
-prototype is meant to run on a single small server (or even a laptop) for one
-pilot cohort. Swapping to Postgres later only means changing DATABASE_URL.
+SQLite by default, so the prototype still runs with zero setup on a laptop.
+Set the DATABASE_URL environment variable (e.g. to a Postgres URL, as a
+real deployment -- see render.yaml -- provides) to use a real database
+server instead; nothing else in the codebase needs to change.
 """
+import os
 from pathlib import Path
 
 from sqlalchemy import create_engine
@@ -14,11 +16,25 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 # backend/seed_data.py" from the repo root would silently create two
 # different database files.
 DB_PATH = Path(__file__).resolve().parent / "gobez.db"
-DATABASE_URL = f"sqlite:///{DB_PATH}"
+DEFAULT_DATABASE_URL = f"sqlite:///{DB_PATH}"
+DATABASE_URL = os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
 
-engine = create_engine(
-    DATABASE_URL, connect_args={"check_same_thread": False}
-)
+# Render (and some other hosts) hand out URLs starting "postgres://", which
+# SQLAlchemy's psycopg2 dialect no longer accepts -- it wants "postgresql://".
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
+# Pin the driver explicitly to psycopg2 (bundled in requirements.txt)
+# instead of relying on SQLAlchemy's default dialect for a bare
+# "postgresql://" URL, which has changed between SQLAlchemy versions.
+if DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
+
+# check_same_thread is a SQLite-only knob (lets FastAPI's threadpool share
+# one connection across requests); passing it to Postgres would error.
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+
+engine = create_engine(DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

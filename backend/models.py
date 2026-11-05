@@ -19,12 +19,27 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
+class School(Base):
+    __tablename__ = "schools"
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    contact_email = Column(String, nullable=True)
+
+
 class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
-    role = Column(String, nullable=False)  # student | facilitator | admin | parent
+    # student | facilitator | school_admin | admin | parent
+    role = Column(String, nullable=False)
     contact = Column(String, nullable=True)
+    # Required for school_admin, facilitator, student; null for admin (platform-wide)
+    # and parent (their school is implied by their child). Enforced where users are
+    # created (signup, admin school-admin creation), not by a DB constraint, because
+    # the nullability depends on role.
+    school_id = Column(Integer, ForeignKey("schools.id"), nullable=True)
+    email = Column(String, unique=True, nullable=True, index=True)  # nullable: old demo rows predate login
+    hashed_password = Column(String, nullable=True)
     parent_of_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     cohort_id = Column(Integer, ForeignKey("cohorts.id"), nullable=True)  # students only
 
@@ -37,6 +52,7 @@ class Cohort(Base):
     id = Column(Integer, primary_key=True)
     track = Column(String, nullable=False)  # e.g. "Grade 9-10"
     start_date = Column(DateTime, nullable=False)
+    school_id = Column(Integer, ForeignKey("schools.id"), nullable=False)
     facilitator_id = Column(Integer, ForeignKey("users.id"))
 
     facilitator = relationship("User", foreign_keys=[facilitator_id])

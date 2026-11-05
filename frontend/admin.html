@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gobez Admin — course authoring</title>
+<title>Gobez Admin â€” course authoring</title>
 <link rel="icon" href="/icons/icon-192.png">
 <style>
   :root{--ink:#1a1a1a;--quiet:#666;--edge:#ddd;--accent:#2563eb;--good:#15803d;--bad:#b91c1c;--bg:#fafafa}
@@ -12,9 +12,11 @@
   header{background:#fff;border-bottom:1px solid var(--edge);padding:14px 16px;position:sticky;top:0;z-index:5}
   header h1{font-size:17px;margin:0 0 8px}
   header .sub{font-size:13px;color:var(--quiet);margin:0 0 10px}
-  .adminbar{display:flex;gap:8px;align-items:center}
-  .adminbar input{flex:1;padding:8px;border:1px solid var(--edge);border-radius:6px;font-size:14px}
+  .adminbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .adminbar input{flex:1;min-width:140px;padding:8px;border:1px solid var(--edge);border-radius:6px;font-size:14px}
   .adminbar button{padding:8px 12px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-size:14px}
+  .whoami{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--quiet)}
+  .whoami button{padding:5px 10px;background:#fff;border:1px solid var(--edge);border-radius:6px;font-size:12px}
   main{max-width:720px;margin:0 auto;padding:16px}
   .card{background:#fff;border:1px solid var(--edge);border-radius:10px;padding:16px;margin-bottom:14px}
   .module-title{font-size:16px;font-weight:600;margin:0 0 4px}
@@ -32,7 +34,10 @@
   .result.pass{background:#dcfce7;color:var(--good)}
   .result.fail{background:#fee2e2;color:var(--bad)}
   textarea{width:100%;min-height:80px;padding:10px;border:1px solid var(--edge);border-radius:8px;font-size:14px;margin-bottom:8px;font-family:inherit}
-  input[type=text],input[type=number]{width:100%;padding:9px;border:1px solid var(--edge);border-radius:8px;font-size:14px;margin-bottom:8px}
+  input[type=text],input[type=number],input[type=email],input[type=password]{width:100%;padding:9px;border:1px solid var(--edge);border-radius:8px;font-size:14px;margin-bottom:8px}
+  .tabs{display:flex;gap:8px;margin:10px 0 0}
+  .tabs button{flex:1;padding:8px;border:1px solid var(--edge);background:#fff;border-radius:6px;font-size:13px;cursor:pointer}
+  .tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
   .two-col{display:flex;gap:8px}
   .two-col>*{flex:1}
   fieldset{border:1px solid var(--edge);border-radius:8px;padding:12px;margin:10px 0}
@@ -50,48 +55,98 @@
 </head>
 <body>
 <header>
-  <h1>Gobez Admin — course authoring</h1>
-  <p class="sub">Create and edit courses, modules, chapters, quizzes, exams, and assignments. Requires a user with role "admin" (seed_data.py creates and prints one). <a class="linklike" href="/">Back to student/facilitator app →</a></p>
-  <div class="adminbar">
-    <input type="text" id="admin-id-input" placeholder="Your admin user id (e.g. 4)">
-    <button id="admin-id-save">Use this ID</button>
+  <h1>Gobez Admin â€” course authoring</h1>
+  <p class="sub">Create and edit courses, modules, chapters, quizzes, exams, and assignments. Requires an account with role "admin" (seed_data.py creates and prints credentials for one; admin accounts can't self-signup). <a class="linklike" href="/">Student/facilitator app â†’</a> Â· <a class="linklike" href="/school-admin.html">School admin portal â†’</a></p>
+  <div id="login-bar" class="adminbar">
+    <input type="email" id="admin-email" placeholder="Admin email">
+    <input type="password" id="admin-password" placeholder="Password">
+    <button id="admin-login-btn">Log in</button>
+  </div>
+  <div id="whoami-bar" class="whoami" style="display:none">
+    <span id="whoami-text"></span>
+    <button id="logout-btn">Log out</button>
+  </div>
+  <div id="section-nav" class="tabs" style="display:none">
+    <button id="nav-courses" class="active">Courses</button>
+    <button id="nav-schools">Schools</button>
   </div>
   <p class="quiet" id="admin-id-status"></p>
 </header>
-<main id="app"><p class="quiet">Enter your admin id above to begin.</p></main>
+<main id="app"><p class="quiet">Log in with an admin account above to begin.</p></main>
 
 <script>
 const API = "";
-let ADMIN_ID = null;
-try { ADMIN_ID = localStorage.getItem("gobez_admin_id") || null; } catch (e) { ADMIN_ID = null; }
+let TOKEN = null;
+try { TOKEN = localStorage.getItem("gobez_admin_token") || null; } catch (e) { TOKEN = null; }
 const app = document.getElementById("app");
-const idInput = document.getElementById("admin-id-input");
 const idStatus = document.getElementById("admin-id-status");
-if (ADMIN_ID) idInput.value = ADMIN_ID;
+const loginBar = document.getElementById("login-bar");
+const whoamiBar = document.getElementById("whoami-bar");
+const whoamiText = document.getElementById("whoami-text");
 
 async function api(path, opts) {
-  const res = await fetch(API + path, opts);
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
+  const res = await fetch(API + path, Object.assign({}, opts, { headers }));
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || res.statusText);
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : Array.isArray(data.detail) ? data.detail.map(d => d.msg).join("; ") : res.statusText);
   return data;
 }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
-document.getElementById("admin-id-save").onclick = async () => {
-  const id = parseInt(idInput.value.trim());
-  if (!id) { idStatus.textContent = "Enter a numeric user id."; return; }
+document.getElementById("admin-login-btn").onclick = async () => {
+  const email = document.getElementById("admin-email").value.trim();
+  const password = document.getElementById("admin-password").value;
   try {
-    await api(`/admin/courses?admin_id=${id}`); // doubles as a permission check
-    ADMIN_ID = id;
-    try { localStorage.setItem("gobez_admin_id", String(id)); } catch (e) {}
+    const result = await api("/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if (result.role !== "admin") throw new Error(`This account's role is '${result.role}', not admin.`);
+    TOKEN = result.access_token;
+    try { localStorage.setItem("gobez_admin_token", TOKEN); } catch (e) {}
     idStatus.textContent = "";
+    showLoggedIn(result.name);
     renderCourseList();
   } catch (e) {
-    idStatus.textContent = "Couldn't use that id: " + e.message;
+    idStatus.textContent = "Couldn't log in: " + e.message;
   }
 };
+document.getElementById("logout-btn").onclick = () => {
+  TOKEN = null;
+  try { localStorage.removeItem("gobez_admin_token"); } catch (e) {}
+  loginBar.style.display = "flex";
+  whoamiBar.style.display = "none";
+  document.getElementById("section-nav").style.display = "none";
+  app.innerHTML = `<p class="quiet">Log in with an admin account above to begin.</p>`;
+};
+function showLoggedIn(name) {
+  loginBar.style.display = "none";
+  whoamiBar.style.display = "flex";
+  document.getElementById("section-nav").style.display = "flex";
+  whoamiText.textContent = `Logged in as ${name} (admin)`;
+}
+function setSection(which) {
+  document.getElementById("nav-courses").classList.toggle("active", which === "courses");
+  document.getElementById("nav-schools").classList.toggle("active", which === "schools");
+}
+document.getElementById("nav-courses").onclick = () => renderCourseList();
+document.getElementById("nav-schools").onclick = () => renderSchools();
 
-if (ADMIN_ID) renderCourseList();
+async function tryResumeSession() {
+  if (!TOKEN) return;
+  try {
+    const me = await api("/auth/me");
+    if (me.role !== "admin") throw new Error("not admin");
+    showLoggedIn(me.name);
+    renderCourseList();
+  } catch (e) {
+    TOKEN = null;
+    try { localStorage.removeItem("gobez_admin_token"); } catch (err) {}
+  }
+}
+tryResumeSession();
 
 // ---------- Question builder (shared by chapter quiz / module exam / final exam) ----------
 function questionBuilderHtml(containerId) {
@@ -124,7 +179,7 @@ function addChoiceLine(rowId, value, isCorrect) {
   line.className = "choice-line";
   line.innerHTML = `<input type="radio" name="${name}" ${isCorrect ? "checked" : ""} title="Correct answer">
     <input type="text" class="qb-choice" value="${esc(value || "")}" placeholder="Choice text">
-    <button type="button" class="qb-remove" onclick="this.parentElement.remove()">×</button>`;
+    <button type="button" class="qb-remove" onclick="this.parentElement.remove()">Ã—</button>`;
   choicesDiv.appendChild(line);
 }
 function collectQuestions(containerId) {
@@ -142,22 +197,97 @@ function collectQuestions(containerId) {
   return questions;
 }
 
+// ---------- Schools ----------
+async function renderSchools(notice) {
+  setSection("schools");
+  app.innerHTML = "<p class='quiet'>Loading schoolsâ€¦</p>";
+  let schools;
+  try {
+    schools = await api("/admin/schools");
+  } catch (e) {
+    app.innerHTML = `<div class="card"><p class="result fail">${esc(e.message)}</p></div>`;
+    return;
+  }
+  let html = "";
+  if (notice) html += `<div class="result pass">${esc(notice)}</div>`;
+  html += `<div class="card"><p class="module-title">Schools</p>`;
+  if (schools.length === 0) html += `<p class="quiet">No schools yet â€” create the first one below.</p>`;
+  schools.forEach(s => {
+    html += `<div class="row" style="display:block">
+      <div><strong>${esc(s.name)}</strong> <span class="badge">id ${s.id}</span><br>
+        <span class="quiet">${s.contact_email ? esc(s.contact_email) : "no contact email"}</span></div>
+      <details>
+        <summary>Create a school admin for this school</summary>
+        <div class="indent" style="margin-top:8px">
+          <input type="text" id="sa-name-${s.id}" placeholder="Full name">
+          <input type="email" id="sa-email-${s.id}" placeholder="Email (their login)">
+          <input type="password" id="sa-password-${s.id}" placeholder="Password (min 8 characters)">
+          <div id="sa-result-${s.id}"></div>
+          <button class="primary" onclick="createSchoolAdmin(${s.id})">Create school admin</button>
+        </div>
+      </details>
+    </div>`;
+  });
+  html += `</div>
+  <div class="card">
+    <p class="module-title">New school</p>
+    <input type="text" id="ns-name" placeholder="School name">
+    <input type="email" id="ns-email" placeholder="Contact email (optional)">
+    <div id="ns-result"></div>
+    <button class="primary" onclick="createSchool()">Create school</button>
+  </div>`;
+  app.innerHTML = html;
+}
+async function createSchool() {
+  const name = document.getElementById("ns-name").value.trim();
+  const contact_email = document.getElementById("ns-email").value.trim();
+  const box = document.getElementById("ns-result");
+  if (!name) { box.innerHTML = `<div class="result fail">Enter a school name.</div>`; return; }
+  try {
+    await api("/admin/schools", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, contact_email: contact_email || null }),
+    });
+    renderSchools(`Created school "${name}".`);
+  } catch (e) {
+    box.innerHTML = `<div class="result fail">${esc(e.message)}</div>`;
+  }
+}
+async function createSchoolAdmin(schoolId) {
+  const name = document.getElementById(`sa-name-${schoolId}`).value.trim();
+  const email = document.getElementById(`sa-email-${schoolId}`).value.trim();
+  const password = document.getElementById(`sa-password-${schoolId}`).value;
+  const box = document.getElementById(`sa-result-${schoolId}`);
+  if (!name || !email || !password) { box.innerHTML = `<div class="result fail">Fill in name, email, and password.</div>`; return; }
+  try {
+    const u = await api(`/admin/schools/${schoolId}/school-admins`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, password }),
+    });
+    box.innerHTML = `<div class="result pass">Created school admin ${esc(u.name)} (${esc(u.email)}). They can log in at <a class="linklike" href="/school-admin.html">/school-admin.html</a>.</div>`;
+    document.getElementById(`sa-password-${schoolId}`).value = "";
+  } catch (e) {
+    box.innerHTML = `<div class="result fail">${esc(e.message)}</div>`;
+  }
+}
+
 // ---------- Course list ----------
 async function renderCourseList() {
-  app.innerHTML = "<p class='quiet'>Loading courses…</p>";
+  setSection("courses");
+  app.innerHTML = "<p class='quiet'>Loading coursesâ€¦</p>";
   let courses;
   try {
-    courses = await api(`/admin/courses?admin_id=${ADMIN_ID}`);
+    courses = await api(`/admin/courses`);
   } catch (e) {
     app.innerHTML = `<div class="card"><p class="result fail">${esc(e.message)}</p></div>`;
     return;
   }
   let html = `<div class="card"><p class="module-title">Courses</p>`;
-  if (courses.length === 0) html += `<p class="quiet">No courses yet — create the first one below.</p>`;
+  if (courses.length === 0) html += `<p class="quiet">No courses yet â€” create the first one below.</p>`;
   courses.forEach(c => {
     html += `<div class="row">
-      <div><strong>${esc(c.title)}</strong><br><span class="quiet">${esc(c.track)} · ${c.duration_weeks} weeks · ${c.modules} module(s)</span></div>
-      <a class="linklike" onclick="renderCourseDetail(${c.id})">Manage →</a>
+      <div><strong>${esc(c.title)}</strong><br><span class="quiet">${esc(c.track)} Â· ${c.duration_weeks} weeks Â· ${c.modules} module(s)</span></div>
+      <a class="linklike" onclick="renderCourseDetail(${c.id})">Manage â†’</a>
     </div>`;
   });
   html += `</div>
@@ -182,7 +312,7 @@ async function createCourse() {
   try {
     const course = await api("/admin/courses", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ admin_id: ADMIN_ID, title, track, duration_weeks: weeks }),
+      body: JSON.stringify({ title, track, duration_weeks: weeks }),
     });
     renderCourseDetail(course.id);
   } catch (e) {
@@ -194,7 +324,7 @@ async function createCourse() {
 let activeCourseId = null;
 async function renderCourseDetail(courseId) {
   activeCourseId = courseId;
-  app.innerHTML = "<p class='quiet'>Loading course…</p>";
+  app.innerHTML = "<p class='quiet'>Loading courseâ€¦</p>";
   let course;
   try {
     course = await api(`/courses/${courseId}`);
@@ -206,7 +336,7 @@ async function renderCourseDetail(courseId) {
   let html = `<p><a class="linklike" onclick="renderCourseList()">&larr; All courses</a></p>
   <div class="card">
     <p class="module-title">${esc(course.title)} <span class="badge">${esc(course.track)}</span></p>
-    <p class="quiet">${course.duration_weeks} week(s) · course id ${course.id}</p>
+    <p class="quiet">${course.duration_weeks} week(s) Â· course id ${course.id}</p>
     <details><summary>Edit course details</summary>
       <input type="text" id="ec-title" placeholder="Title" value="${esc(course.title)}">
       <div class="two-col">
@@ -220,29 +350,29 @@ async function renderCourseDetail(courseId) {
 
   course.modules.forEach(m => {
     html += `<div class="card">
-      <p class="module-title">Week ${m.week_number} — ${esc(m.title)}</p>`;
+      <p class="module-title">Week ${m.week_number} â€” ${esc(m.title)}</p>`;
     m.chapters.forEach(c => {
       html += `<div class="row indent">
         <span>${esc(c.title)}</span>
         ${c.quiz_id
-          ? `<a class="linklike" onclick="renderChapterEditor(${c.id})">Edit / quiz →</a>`
-          : `<a class="linklike" onclick="renderChapterEditor(${c.id})">Add quiz →</a>`}
+          ? `<a class="linklike" onclick="renderChapterEditor(${c.id})">Edit / quiz â†’</a>`
+          : `<a class="linklike" onclick="renderChapterEditor(${c.id})">Add quiz â†’</a>`}
       </div>`;
     });
     html += `<div class="row indent">
       <span>Module exam</span>
       ${m.module_exam_id
-        ? `<a class="linklike" onclick="renderQuizEditor(${m.module_exam_id}, 'module')">Edit →</a>`
-        : `<a class="linklike" onclick="renderNewQuizForm('module', ${m.id})">Add →</a>`}
+        ? `<a class="linklike" onclick="renderQuizEditor(${m.module_exam_id}, 'module')">Edit â†’</a>`
+        : `<a class="linklike" onclick="renderNewQuizForm('module', ${m.id})">Add â†’</a>`}
     </div>
     <div class="row indent">
       <span>Assignment</span>
       ${m.assignment
         ? `<span class="quiet">${esc(m.assignment.title)}</span>`
-        : `<a class="linklike" onclick="renderNewAssignmentForm(${m.id})">Add →</a>`}
+        : `<a class="linklike" onclick="renderNewAssignmentForm(${m.id})">Add â†’</a>`}
     </div>
     <details><summary>Add a chapter to this module</summary>
-      <input type="number" id="nch-order-${m.id}" placeholder="Order (1, 2, 3…)">
+      <input type="number" id="nch-order-${m.id}" placeholder="Order (1, 2, 3â€¦)">
       <input type="text" id="nch-title-${m.id}" placeholder="Chapter title">
       <textarea id="nch-content-${m.id}" placeholder="Lesson content"></textarea>
       <div id="nch-result-${m.id}"></div>
@@ -254,8 +384,8 @@ async function renderCourseDetail(courseId) {
   html += `<div class="card">
     <p class="module-title">Final exam</p>
     ${course.final_exam_id
-      ? `<a class="linklike" onclick="renderQuizEditor(${course.final_exam_id}, 'final')">Edit final exam →</a>`
-      : `<a class="linklike" onclick="renderNewQuizForm('final', null, ${course.id})">Add final exam →</a>`}
+      ? `<a class="linklike" onclick="renderQuizEditor(${course.final_exam_id}, 'final')">Edit final exam â†’</a>`
+      : `<a class="linklike" onclick="renderNewQuizForm('final', null, ${course.id})">Add final exam â†’</a>`}
   </div>
   <div class="card">
     <p class="module-title">Add a module (week)</p>
@@ -278,7 +408,7 @@ async function updateCourse(courseId) {
   try {
     await api(`/admin/courses/${courseId}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ admin_id: ADMIN_ID, title, track, duration_weeks: weeks }),
+      body: JSON.stringify({ title, track, duration_weeks: weeks }),
     });
     renderCourseDetail(courseId);
   } catch (e) {
@@ -294,7 +424,7 @@ async function createModule(courseId) {
   try {
     await api(`/admin/courses/${courseId}/modules`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ admin_id: ADMIN_ID, week_number, title }),
+      body: JSON.stringify({ week_number, title }),
     });
     renderCourseDetail(courseId);
   } catch (e) {
@@ -311,7 +441,7 @@ async function createChapter(moduleId) {
   try {
     await api(`/admin/modules/${moduleId}/chapters`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ admin_id: ADMIN_ID, order_index, title, lesson_content }),
+      body: JSON.stringify({ order_index, title, lesson_content }),
     });
     renderCourseDetail(activeCourseId);
   } catch (e) {
@@ -321,7 +451,7 @@ async function createChapter(moduleId) {
 
 // ---------- Chapter editor (lesson content + its quiz) ----------
 async function renderChapterEditor(chapterId) {
-  app.innerHTML = "<p class='quiet'>Loading chapter…</p>";
+  app.innerHTML = "<p class='quiet'>Loading chapterâ€¦</p>";
   const chapter = await api(`/chapters/${chapterId}`);
   let html = `<p><a class="linklike" onclick="renderCourseDetail(activeCourseId)">&larr; Back to course</a></p>
   <div class="card">
@@ -335,7 +465,7 @@ async function renderChapterEditor(chapterId) {
   if (chapter.quiz) {
     html += `<div class="card">
       <p class="module-title">Chapter quiz <span class="quiet">(${chapter.quiz.questions.length} question bank)</span></p>
-      <p class="quiet">Pass mark: ${chapter.quiz.pass_mark_percent}% · unlimited retakes</p>
+      <p class="quiet">Pass mark: ${chapter.quiz.pass_mark_percent}% Â· unlimited retakes</p>
       <details><summary>Add more questions to this quiz's bank</summary>
         ${questionBuilderHtml("ch-add-q")}
         <div id="ch-add-q-result"></div>
@@ -361,7 +491,7 @@ async function saveChapter(chapterId) {
   try {
     await api(`/admin/chapters/${chapterId}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ admin_id: ADMIN_ID, title, lesson_content }),
+      body: JSON.stringify({ title, lesson_content }),
     });
     box.innerHTML = `<div class="result pass">Saved.</div>`;
   } catch (e) {
@@ -375,7 +505,7 @@ async function createChapterQuiz(chapterId) {
   try {
     await api(`/admin/chapters/${chapterId}/quiz`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ admin_id: ADMIN_ID, questions }),
+      body: JSON.stringify({ questions }),
     });
     renderChapterEditor(chapterId);
   } catch (e) {
@@ -389,7 +519,7 @@ async function appendQuestions(quizId, builderId, resultId, onDone) {
   try {
     await api(`/admin/quizzes/${quizId}/questions`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ admin_id: ADMIN_ID, questions }),
+      body: JSON.stringify({ questions }),
     });
     if (onDone) onDone();
   } catch (e) {
@@ -424,7 +554,7 @@ async function createExam(kind, moduleId, courseId) {
   try {
     await api(path, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ admin_id: ADMIN_ID, pass_mark_percent, max_retakes, questions }),
+      body: JSON.stringify({ pass_mark_percent, max_retakes, questions }),
     });
     renderCourseDetail(activeCourseId);
   } catch (e) {
@@ -434,7 +564,7 @@ async function createExam(kind, moduleId, courseId) {
 
 // ---------- Existing quiz editor (module exam / final exam settings + more questions) ----------
 async function renderQuizEditor(quizId, kind) {
-  app.innerHTML = "<p class='quiet'>Loading…</p>";
+  app.innerHTML = "<p class='quiet'>Loadingâ€¦</p>";
   const quiz = await api(`/quizzes/${quizId}`);
   let html = `<p><a class="linklike" onclick="renderCourseDetail(activeCourseId)">&larr; Back to course</a></p>
   <div class="card">
@@ -464,7 +594,7 @@ async function saveQuizSettings(quizId, kind) {
   try {
     await api(`/admin/quizzes/${quizId}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ admin_id: ADMIN_ID, pass_mark_percent, max_retakes, clear_max_retakes }),
+      body: JSON.stringify({ pass_mark_percent, max_retakes, clear_max_retakes }),
     });
     box.innerHTML = `<div class="result pass">Saved.</div>`;
   } catch (e) {
@@ -491,7 +621,7 @@ async function createAssignment(moduleId) {
   try {
     await api(`/admin/modules/${moduleId}/assignment`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ admin_id: ADMIN_ID, title, description }),
+      body: JSON.stringify({ title, description }),
     });
     renderCourseDetail(activeCourseId);
   } catch (e) {

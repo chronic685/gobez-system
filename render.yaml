@@ -1,0 +1,37 @@
+# Render Blueprint -- https://render.com/docs/blueprint-spec
+#
+# Deploys the FastAPI backend as a web service backed by a real managed
+# Postgres database, instead of the local SQLite file used for development.
+# Nothing in the code needs to change for this: database.py already reads
+# DATABASE_URL from the environment, and Render injects it automatically
+# from the database block below via fromDatabase.
+#
+# To deploy: push this repo to GitHub (already done), then in the Render
+# dashboard choose "New +" -> "Blueprint" and point it at the repo. Render
+# reads this file and creates both resources. After the first deploy,
+# run the one-time seed step documented in README.md's "Deploying" section
+# (Render's Shell tab, or a one-off job) to create the course content and
+# demo accounts.
+databases:
+  - name: gobez-db
+    plan: free
+    databaseName: gobez
+    user: gobez
+
+services:
+  - type: web
+    name: gobez-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gobez-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.11.9"

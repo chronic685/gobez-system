@@ -4,6 +4,13 @@ Implements, against one real course ('Learning How to Learn & Think'), the
 Assessment Engine, Certification Logic, Progress Tracking, and the role
 boundaries from the System Design Plan's User Roles & Permissions table.
 
+Authentication: real signup/login with hashed passwords and JWTs (see
+auth.py) -- every endpoint that acts as a particular user (submitting a
+quiz, grading one, viewing a dashboard) takes that user's identity from
+their Authorization: Bearer <token> header, never from a number in the
+request. Course-browsing and certificate verification stay public reads,
+as documented in the README.
+
 Run:
     uvicorn main:app --reload --port 8000
 Docs:
@@ -20,6 +27,8 @@ import models
 import schemas
 import assessment
 import admin
+import school_admin
+from auth import create_access_token, get_current_user, hash_password, require_role, verify_password
 from database import Base, engine, get_db
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
@@ -31,18 +40,90 @@ app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
 )
 app.include_router(admin.router)
+app.include_router(school_admin.router)
 
 
-def _require_role(db: Session, user_id: int, *roles: str) -> models.User:
-    user = db.get(models.User, user_id)
-    if user is None:
-        raise HTTPException(404, "No such user.")
-    if user.role not in roles:
-        raise HTTPException(403, f"Role '{user.role}' cannot do this.")
-    return user
+# ---------- Auth ----------
+
+@app.post("/auth/signup", response_model=schemas.TokenOut)
+def signup(body: schemas.SignupIn, db: Session = Depends(get_db)):
+    if body.role not in ("student", "facilitator", "parent"):
+        raise HTTPException(
+            400,
+            "Self-signup is only for student, facilitator, or parent accounts "
+            "(admin and school_admin accounts are created by the platform admin).",
+        )
+    if len(body.password) < 8:
+        raise HTTPException(400, "Password must be at least 8 characters.")
+    if db.query(models.User).filter_by(email=body.email).first() is not None:
+        raise HTTPException(400, "An account with that email already exists.")
+
+    # Students and facilitators belong to exactly one school. A parent's school
+    # is implied by their child, so parents keep school_id null (and any
+    # school_id sent with a parent signup is ignored).
+    school_id = None
+    if body.role in ("student", "facilitator"):
+        if body.school_id is None:
+            raise HTTPException(400, "school_id is required for student and facilitator signup.")
+        if db.get(models.School, body.school_id) is None:
+            raise HTTPException(400, "school_id does not refer to an existing school.")
+        school_id = body.school_id
+
+    parent_of_id = None
+    if body.role == "parent":
+        if not body.child_email:
+            raise HTTPException(400, "Parents must provide their child's account email (child_email).")
+        child = db.query(models.User).filter_by(email=body.child_email, role="student").first()
+        if child is None:
+            raise HTTPException(404, "No student account found with that email.")
+        parent_of_id = child.id
+
+    user = models.User(
+        name=body.name,
+        email=body.email,
+        hashed_password=hash_password(body.password),
+        role=body.role,
+        school_id=school_id,
+        parent_of_id=parent_of_id,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return schemas.TokenOut(
+        access_token=create_access_token(user.id), user_id=user.id, name=user.name, role=user.role
+    )
 
 
-# ---------- Course browsing (student-facing) ----------
+@app.post("/auth/login", response_model=schemas.TokenOut)
+def login(body: schemas.LoginIn, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter_by(email=body.email).first()
+    if user is None or user.hashed_password is None or not verify_password(body.password, user.hashed_password):
+        raise HTTPException(401, "Incorrect email or password.")
+    return schemas.TokenOut(
+        access_token=create_access_token(user.id), user_id=user.id, name=user.name, role=user.role
+    )
+
+
+@app.get("/auth/me")
+def whoami(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    out = {"id": user.id, "name": user.name, "role": user.role, "email": user.email,
+           "school_id": user.school_id}
+    if user.role == "facilitator":
+        # So the frontend can go straight to a cohort overview without a
+        # separate "list my cohorts" round trip.
+        out["cohort_ids"] = [c.id for c in db.query(models.Cohort).filter_by(facilitator_id=user.id).all()]
+    return out
+
+
+# ---------- Schools (public, so a signup form can show a picker) ----------
+
+@app.get("/schools")
+def list_schools(db: Session = Depends(get_db)):
+    schools = db.query(models.School).order_by(models.School.name).all()
+    return [{"id": s.id, "name": s.name} for s in schools]
+
+
+# ---------- Course browsing (public reads -- see README's "Roles" section) ----------
 
 @app.get("/courses/{course_id}")
 def get_course(course_id: int, db: Session = Depends(get_db)):
@@ -126,20 +207,21 @@ def get_quiz(quiz_id: int, db: Session = Depends(get_db)):
 # ---------- Assessment engine ----------
 
 @app.post("/quizzes/{quiz_id}/submit", response_model=schemas.QuizSubmitOut)
-def submit_quiz(quiz_id: int, body: schemas.QuizSubmitIn, db: Session = Depends(get_db)):
-    _require_role(db, body.student_id, "student")
+def submit_quiz(
+    quiz_id: int, body: schemas.QuizSubmitIn, db: Session = Depends(get_db),
+    student: models.User = Depends(require_role("student")),
+):
     quiz = db.get(models.Quiz, quiz_id)
     if quiz is None:
         raise HTTPException(404, "No such quiz.")
     try:
-        submission = assessment.grade_quiz_submission(db, body.student_id, quiz_id, body.answers)
+        submission = assessment.grade_quiz_submission(db, student.id, quiz_id, body.answers)
     except assessment.AssessmentError as exc:
         raise HTTPException(400, str(exc))
 
     certificate = None
     if quiz.type == "final":
-        course_id = quiz.course_id
-        certificate = assessment.check_and_issue_certificate(db, body.student_id, course_id)
+        certificate = assessment.check_and_issue_certificate(db, student.id, quiz.course_id)
 
     return schemas.QuizSubmitOut(
         submission_id=submission.id,
@@ -152,20 +234,24 @@ def submit_quiz(quiz_id: int, body: schemas.QuizSubmitIn, db: Session = Depends(
 
 
 @app.post("/assignments/{assignment_id}/submit")
-def submit_assignment(assignment_id: int, body: schemas.AssignmentSubmitIn, db: Session = Depends(get_db)):
-    _require_role(db, body.student_id, "student")
-    assignment = db.get(models.Assignment, assignment_id)
-    if assignment is None:
+def submit_assignment(
+    assignment_id: int, db: Session = Depends(get_db),
+    student: models.User = Depends(require_role("student")),
+):
+    found = db.get(models.Assignment, assignment_id)
+    if found is None:
         raise HTTPException(404, "No such assignment.")
-    submission = assessment.submit_assignment(db, body.student_id, assignment_id)
+    submission = assessment.submit_assignment(db, student.id, assignment_id)
     return {"submission_id": submission.id, "status": "pending grade"}
 
 
 @app.post("/submissions/{submission_id}/grade")
-def grade_assignment(submission_id: int, body: schemas.AssignmentGradeIn, db: Session = Depends(get_db)):
-    _require_role(db, body.facilitator_id, "facilitator", "admin")
+def grade_assignment(
+    submission_id: int, body: schemas.AssignmentGradeIn, db: Session = Depends(get_db),
+    grader: models.User = Depends(require_role("facilitator", "admin")),
+):
     try:
-        submission = assessment.grade_assignment(db, submission_id, body.facilitator_id, body.score)
+        submission = assessment.grade_assignment(db, submission_id, grader.id, body.score)
     except assessment.AssessmentError as exc:
         raise HTTPException(400, str(exc))
 
@@ -185,20 +271,27 @@ def grade_assignment(submission_id: int, body: schemas.AssignmentGradeIn, db: Se
 
 # ---------- Progress & dashboards ----------
 
-@app.get("/students/{student_id}/courses/{course_id}/progress")
-def student_progress(student_id: int, course_id: int, db: Session = Depends(get_db)):
-    _require_role(db, student_id, "student")
-    return assessment.course_progress(db, student_id, course_id)
+@app.get("/me/progress/{course_id}")
+def student_progress(
+    course_id: int, db: Session = Depends(get_db),
+    student: models.User = Depends(require_role("student")),
+):
+    return assessment.course_progress(db, student.id, course_id)
 
 
-@app.get("/facilitator/{facilitator_id}/cohorts/{cohort_id}/overview")
-def facilitator_overview(facilitator_id: int, cohort_id: int, db: Session = Depends(get_db)):
-    facilitator = _require_role(db, facilitator_id, "facilitator", "admin")
+@app.get("/facilitator/cohorts/{cohort_id}/overview")
+def facilitator_overview(
+    cohort_id: int, db: Session = Depends(get_db),
+    facilitator: models.User = Depends(require_role("facilitator", "school_admin", "admin")),
+):
     cohort = db.get(models.Cohort, cohort_id)
     if cohort is None:
         raise HTTPException(404, "No such cohort.")
-    if facilitator.role == "facilitator" and cohort.facilitator_id != facilitator_id:
+    if facilitator.role == "facilitator" and cohort.facilitator_id != facilitator.id:
         raise HTTPException(403, "You don't lead this cohort.")
+    # A school_admin may view any cohort in their own school, and no other.
+    if facilitator.role == "school_admin" and cohort.school_id != facilitator.school_id:
+        raise HTTPException(403, "This cohort belongs to a different school.")
 
     students = db.query(models.User).filter_by(role="student", cohort_id=cohort_id).all()
     # Prototype has one course per track; a real multi-course system would
@@ -217,11 +310,12 @@ def facilitator_overview(facilitator_id: int, cohort_id: int, db: Session = Depe
     }
 
 
-@app.get("/parents/{parent_id}/child-progress")
-def parent_view(parent_id: int, db: Session = Depends(get_db)):
+@app.get("/me/child-progress")
+def parent_view(
+    db: Session = Depends(get_db), parent: models.User = Depends(require_role("parent")),
+):
     """Attendance/completion/certificate only -- no scores, no quiz content,
     per the User Roles & Permissions table."""
-    parent = _require_role(db, parent_id, "parent")
     child = db.get(models.User, parent.parent_of_id)
     if child is None:
         raise HTTPException(404, "No linked child found.")

@@ -1,16 +1,14 @@
 """Seeds the database with ONE real course: 'Learning How to Learn & Think'
-(the Grade 9-10 flagship named in the business plan).
-
-Scoped to 3 of the course's weekly modules, fully built out end to end
-(lesson content, chapter quizzes, a module exam, and an assignment each),
-plus the course's final exam. The remaining 9 weeks follow the identical
-pattern in the System Design Plan and can be added the same way -- this
-seed exists to prove the data model and assessment engine work on real
-content, not to ship the full 12-week course.
+(the Grade 9-10 flagship named in the business plan) -- all 12 weekly
+modules, each fully built out (lesson content, two chapter quizzes, an
+assignment, and a module exam), plus the course's final exam. Also seeds
+one demo account per role, with real login credentials (see the bottom of
+this file) now that the API requires signing in.
 """
 from datetime import datetime, timezone
 
 from database import Base, engine, SessionLocal
+from auth import hash_password
 import models
 
 
@@ -1148,35 +1146,69 @@ def seed():
     add_quiz(db, "final", FINAL_EXAM_QUESTIONS, course_id=course.id, max_retakes=2)
 
     # ---- People ----
-    # Order matters: the frontend hardcodes facilitator id=1, student id=2,
-    # parent id=3 (see frontend/index.html's STUDENT_ID/FACILITATOR_ID/
-    # PARENT_ID constants), so new demo users are added only after those
-    # three to avoid shifting ids out from under the UI.
-    facilitator = models.User(name="Facilitator Hanna", role="facilitator", contact="hanna@example.org")
+    # One demo account per role, with a real password so each can log in
+    # through POST /auth/login exactly like a real signup. DEMO_PASSWORD
+    # is intentionally simple -- this is throwaway local demo data, never
+    # production credentials.
+    DEMO_PASSWORD = "password123"
+    pw = hash_password(DEMO_PASSWORD)
+
+    school = models.School(name="Demo School", contact_email="office@gobez-demo.com")
+    db.add(school)
+    db.flush()
+
+    facilitator = models.User(
+        name="Facilitator Hanna", role="facilitator", contact="hanna@example.org",
+        email="facilitator@gobez-demo.com", hashed_password=pw, school_id=school.id,
+    )
     db.add(facilitator)
     db.flush()
 
-    cohort = models.Cohort(track="Grade 9-10", start_date=datetime.now(timezone.utc), facilitator_id=facilitator.id)
+    cohort = models.Cohort(
+        track="Grade 9-10", start_date=datetime.now(timezone.utc),
+        facilitator_id=facilitator.id, school_id=school.id,
+    )
     db.add(cohort)
     db.flush()
 
-    student = models.User(name="Demo Student", role="student", contact="student@example.org", cohort_id=cohort.id)
+    student = models.User(
+        name="Demo Student", role="student", contact="student@example.org", cohort_id=cohort.id,
+        email="student@gobez-demo.com", hashed_password=pw, school_id=school.id,
+    )
     db.add(student)
     db.flush()
 
-    parent = models.User(name="Demo Parent", role="parent", contact="parent@example.org", parent_of_id=student.id)
+    parent = models.User(
+        name="Demo Parent", role="parent", contact="parent@example.org", parent_of_id=student.id,
+        email="parent@gobez-demo.com", hashed_password=pw,
+    )
     db.add(parent)
     db.flush()
 
-    admin_user = models.User(name="Admin Lead", role="admin", contact="admin@example.org")
+    admin_user = models.User(
+        name="Admin Lead", role="admin", contact="admin@example.org",
+        email="admin@gobez-demo.com", hashed_password=pw,
+    )
     db.add(admin_user)
+
+    school_admin_user = models.User(
+        name="School Admin Selam", role="school_admin", contact="selam@example.org",
+        email="schooladmin@gobez-demo.com", hashed_password=pw, school_id=school.id,
+    )
+    db.add(school_admin_user)
 
     db.commit()
     print(
-        f"Seeded course id={course.id}, student id={student.id}, "
+        f"Seeded course id={course.id}, school id={school.id}, student id={student.id}, "
         f"facilitator id={facilitator.id}, cohort id={cohort.id}, "
-        f"admin id={admin_user.id}"
+        f"admin id={admin_user.id}, school_admin id={school_admin_user.id}"
     )
+    print(f"Demo login credentials (password is '{DEMO_PASSWORD}' for all of them):")
+    print(f"  Student:     student@gobez-demo.com")
+    print(f"  Facilitator: facilitator@gobez-demo.com")
+    print(f"  Parent:      parent@gobez-demo.com")
+    print(f"  Admin:       admin@gobez-demo.com")
+    print(f"  School admin: schooladmin@gobez-demo.com  (scoped to '{school.name}')")
     db.close()
 
 

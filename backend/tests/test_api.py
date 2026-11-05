@@ -1,8 +1,89 @@
-"""Tests for the student/facilitator/parent/public API routes in main.py --
-role enforcement, gating surfaced as HTTP errors, and response shapes."""
+﻿"""Tests for the student/facilitator/parent/public API routes in main.py --
+auth (signup/login), role enforcement via JWT, gating surfaced as HTTP
+errors, and response shapes."""
 
 
-# ---------- course browsing ----------
+# ---------- auth ----------
+
+def test_signup_and_login_roundtrip(client, school_row):
+    signup = client.post("/auth/signup", json={
+        "name": "Abebe", "email": "abebe@test.gobez-demo.com", "password": "longenough", "role": "student",
+        "school_id": school_row.id,
+    })
+    assert signup.status_code == 200
+    assert signup.json()["role"] == "student"
+
+    login = client.post("/auth/login", json={"email": "abebe@test.gobez-demo.com", "password": "longenough"})
+    assert login.status_code == 200
+    assert login.json()["access_token"]
+
+
+def test_login_wrong_password_rejected(client, school_row):
+    client.post("/auth/signup", json={
+        "name": "Abebe", "email": "abebe2@test.gobez-demo.com", "password": "longenough", "role": "student",
+        "school_id": school_row.id,
+    })
+    resp = client.post("/auth/login", json={"email": "abebe2@test.gobez-demo.com", "password": "nope"})
+    assert resp.status_code == 401
+
+
+def test_signup_duplicate_email_rejected(client, school_row):
+    body = {"name": "A", "email": "dup@test.gobez-demo.com", "password": "longenough", "role": "student", "school_id": school_row.id}
+    assert client.post("/auth/signup", json=body).status_code == 200
+    assert client.post("/auth/signup", json=body).status_code == 400
+
+
+def test_signup_short_password_rejected(client, school_row):
+    resp = client.post("/auth/signup", json={
+        "name": "A", "email": "short@test.gobez-demo.com", "password": "short", "role": "student",
+        "school_id": school_row.id,
+    })
+    assert resp.status_code == 400
+
+
+def test_signup_as_admin_is_blocked(client):
+    resp = client.post("/auth/signup", json={
+        "name": "Sneaky", "email": "sneaky@test.gobez-demo.com", "password": "longenough", "role": "admin",
+    })
+    assert resp.status_code == 400
+
+
+def test_parent_signup_links_to_child_by_email(client, school_row):
+    client.post("/auth/signup", json={
+        "name": "Kid", "email": "kid@test.gobez-demo.com", "password": "longenough", "role": "student",
+        "school_id": school_row.id,
+    })
+    resp = client.post("/auth/signup", json={
+        "name": "Mom", "email": "mom@test.gobez-demo.com", "password": "longenough", "role": "parent",
+        "child_email": "kid@test.gobez-demo.com",
+    })
+    assert resp.status_code == 200
+
+
+def test_parent_signup_without_child_email_rejected(client):
+    resp = client.post("/auth/signup", json={
+        "name": "Mom", "email": "mom2@test.gobez-demo.com", "password": "longenough", "role": "parent",
+    })
+    assert resp.status_code == 400
+
+
+def test_whoami_requires_token(client):
+    assert client.get("/auth/me").status_code == 401
+
+
+def test_whoami_returns_caller(client, users, headers_for):
+    resp = client.get("/auth/me", headers=headers_for(users["student"]))
+    assert resp.status_code == 200
+    assert resp.json()["role"] == "student"
+
+
+def test_whoami_for_facilitator_includes_cohort_ids(client, users, headers_for):
+    resp = client.get("/auth/me", headers=headers_for(users["facilitator"]))
+    assert resp.status_code == 200
+    assert resp.json()["cohort_ids"] == [users["cohort"].id]
+
+
+# ---------- course browsing (public) ----------
 
 def test_get_course_returns_structure(client, course):
     resp = client.get(f"/courses/{course['course'].id}")
@@ -37,18 +118,25 @@ def test_get_quiz_for_module_exam(client, course):
 
 # ---------- submit quiz ----------
 
-def test_submit_quiz_requires_student_role(client, users, course):
+def test_submit_quiz_requires_auth(client, course):
+    resp = client.post(f"/quizzes/{course['quiz1'].id}/submit", json={"answers": [1, 1]})
+    assert resp.status_code == 401
+
+
+def test_submit_quiz_requires_student_role(client, users, course, headers_for):
     resp = client.post(
         f"/quizzes/{course['quiz1'].id}/submit",
-        json={"student_id": users["facilitator"].id, "answers": [1, 1]},
+        json={"answers": [1, 1]},
+        headers=headers_for(users["facilitator"]),
     )
     assert resp.status_code == 403
 
 
-def test_submit_quiz_success(client, users, course):
+def test_submit_quiz_success(client, users, course, headers_for):
     resp = client.post(
         f"/quizzes/{course['quiz1'].id}/submit",
-        json={"student_id": users["student"].id, "answers": [1, 1]},
+        json={"answers": [1, 1]},
+        headers=headers_for(users["student"]),
     )
     assert resp.status_code == 200
     body = resp.json()
@@ -57,27 +145,28 @@ def test_submit_quiz_success(client, users, course):
     assert body["certificate_issued"] is False
 
 
-def test_submit_quiz_gate_returns_400(client, users, course):
+def test_submit_quiz_gate_returns_400(client, users, course, headers_for):
     resp = client.post(
         f"/quizzes/{course['module_exam'].id}/submit",
-        json={"student_id": users["student"].id, "answers": [0, 0, 0, 0]},
+        json={"answers": [0, 0, 0, 0]},
+        headers=headers_for(users["student"]),
     )
     assert resp.status_code == 400
 
 
-def test_submit_final_exam_issues_certificate_via_api(client, users, course):
-    student_id = users["student"].id
-    client.post(f"/quizzes/{course['quiz1'].id}/submit", json={"student_id": student_id, "answers": [1, 1]})
-    client.post(f"/quizzes/{course['quiz2'].id}/submit", json={"student_id": student_id, "answers": [1, 1]})
-    client.post(f"/quizzes/{course['module_exam'].id}/submit", json={"student_id": student_id, "answers": [0, 0, 0, 0]})
+def test_submit_final_exam_issues_certificate_via_api(client, users, course, headers_for):
+    student_headers = headers_for(users["student"])
+    client.post(f"/quizzes/{course['quiz1'].id}/submit", json={"answers": [1, 1]}, headers=student_headers)
+    client.post(f"/quizzes/{course['quiz2'].id}/submit", json={"answers": [1, 1]}, headers=student_headers)
+    client.post(f"/quizzes/{course['module_exam'].id}/submit", json={"answers": [0, 0, 0, 0]}, headers=student_headers)
 
-    sub = client.post(f"/assignments/{course['assignment'].id}/submit", json={"student_id": student_id})
+    sub = client.post(f"/assignments/{course['assignment'].id}/submit", headers=student_headers)
     submission_id = sub.json()["submission_id"]
-    client.post(f"/submissions/{submission_id}/grade", json={"facilitator_id": users["facilitator"].id, "score": 3})
+    client.post(f"/submissions/{submission_id}/grade", json={"score": 3},
+                headers=headers_for(users["facilitator"]))
 
     resp = client.post(
-        f"/quizzes/{course['final_exam'].id}/submit",
-        json={"student_id": student_id, "answers": [0, 0, 0, 0]},
+        f"/quizzes/{course['final_exam'].id}/submit", json={"answers": [0, 0, 0, 0]}, headers=student_headers,
     )
     body = resp.json()
     assert body["certificate_issued"] is True
@@ -86,66 +175,63 @@ def test_submit_final_exam_issues_certificate_via_api(client, users, course):
 
 # ---------- submit / grade assignment ----------
 
-def test_submit_assignment_requires_student_role(client, users, course):
-    resp = client.post(f"/assignments/{course['assignment'].id}/submit", json={"student_id": users["parent"].id})
+def test_submit_assignment_requires_student_role(client, users, course, headers_for):
+    resp = client.post(f"/assignments/{course['assignment'].id}/submit", headers=headers_for(users["parent"]))
     assert resp.status_code == 403
 
 
-def test_grade_assignment_requires_facilitator_or_admin(client, users, course):
-    student_id = users["student"].id
-    sub = client.post(f"/assignments/{course['assignment'].id}/submit", json={"student_id": student_id})
+def test_grade_assignment_requires_facilitator_or_admin(client, users, course, headers_for):
+    student_headers = headers_for(users["student"])
+    sub = client.post(f"/assignments/{course['assignment'].id}/submit", headers=student_headers)
     submission_id = sub.json()["submission_id"]
-    resp = client.post(f"/submissions/{submission_id}/grade", json={"facilitator_id": student_id, "score": 3})
+    resp = client.post(f"/submissions/{submission_id}/grade", json={"score": 3}, headers=student_headers)
     assert resp.status_code == 403
 
 
-def test_grade_assignment_rejects_non_owning_facilitator(client, users, course):
-    student_id = users["student"].id
-    sub = client.post(f"/assignments/{course['assignment'].id}/submit", json={"student_id": student_id})
+def test_grade_assignment_rejects_non_owning_facilitator(client, users, course, headers_for):
+    sub = client.post(f"/assignments/{course['assignment'].id}/submit", headers=headers_for(users["student"]))
     submission_id = sub.json()["submission_id"]
     resp = client.post(
         f"/submissions/{submission_id}/grade",
-        json={"facilitator_id": users["other_facilitator"].id, "score": 3},
+        json={"score": 3},
+        headers=headers_for(users["other_facilitator"]),
     )
     assert resp.status_code == 400
 
 
 # ---------- dashboards ----------
 
-def test_student_progress_requires_student_role(client, users, course):
-    resp = client.get(f"/students/{users['facilitator'].id}/courses/{course['course'].id}/progress")
+def test_student_progress_requires_student_role(client, users, course, headers_for):
+    resp = client.get(f"/me/progress/{course['course'].id}", headers=headers_for(users["facilitator"]))
     assert resp.status_code == 403
 
 
-def test_facilitator_overview_scopes_to_own_cohort(client, users, course):
-    resp = client.get(f"/facilitator/{users['facilitator'].id}/cohorts/{users['cohort'].id}/overview")
+def test_facilitator_overview_scopes_to_own_cohort(client, users, course, headers_for):
+    resp = client.get(f"/facilitator/cohorts/{users['cohort'].id}/overview", headers=headers_for(users["facilitator"]))
     assert resp.status_code == 200
     body = resp.json()
     assert len(body["students"]) == 1
     assert body["students"][0]["student_id"] == users["student"].id
 
 
-def test_facilitator_cannot_view_other_cohort(client, users, course):
-    resp = client.get(f"/facilitator/{users['other_facilitator'].id}/cohorts/{users['cohort'].id}/overview")
+def test_facilitator_cannot_view_other_cohort(client, users, course, headers_for):
+    resp = client.get(f"/facilitator/cohorts/{users['cohort'].id}/overview", headers=headers_for(users["other_facilitator"]))
     assert resp.status_code == 403
 
 
-def test_admin_can_view_any_cohort_overview(client, users, course):
-    resp = client.get(f"/facilitator/{users['admin'].id}/cohorts/{users['cohort'].id}/overview")
+def test_admin_can_view_any_cohort_overview(client, users, course, headers_for):
+    resp = client.get(f"/facilitator/cohorts/{users['cohort'].id}/overview", headers=headers_for(users["admin"]))
     assert resp.status_code == 200
 
 
-def test_parent_view_requires_parent_role(client, users, course):
-    resp = client.get(f"/parents/{users['student'].id}/child-progress")
+def test_parent_view_requires_parent_role(client, users, course, headers_for):
+    resp = client.get("/me/child-progress", headers=headers_for(users["student"]))
     assert resp.status_code == 403
 
 
-def test_parent_view_excludes_scores(client, users, course):
-    client.post(
-        f"/quizzes/{course['quiz1'].id}/submit",
-        json={"student_id": users["student"].id, "answers": [1, 1]},
-    )
-    resp = client.get(f"/parents/{users['parent'].id}/child-progress")
+def test_parent_view_excludes_scores(client, users, course, headers_for):
+    client.post(f"/quizzes/{course['quiz1'].id}/submit", json={"answers": [1, 1]}, headers=headers_for(users["student"]))
+    resp = client.get("/me/child-progress", headers=headers_for(users["parent"]))
     assert resp.status_code == 200
     body = resp.json()
     assert set(body.keys()) == {
@@ -162,16 +248,15 @@ def test_verify_unknown_certificate_404(client):
     assert resp.status_code == 404
 
 
-def test_verify_real_certificate(client, users, course):
-    student_id = users["student"].id
-    client.post(f"/quizzes/{course['quiz1'].id}/submit", json={"student_id": student_id, "answers": [1, 1]})
-    client.post(f"/quizzes/{course['quiz2'].id}/submit", json={"student_id": student_id, "answers": [1, 1]})
-    client.post(f"/quizzes/{course['module_exam'].id}/submit", json={"student_id": student_id, "answers": [0, 0, 0, 0]})
-    sub = client.post(f"/assignments/{course['assignment'].id}/submit", json={"student_id": student_id})
+def test_verify_real_certificate(client, users, course, headers_for):
+    student_headers = headers_for(users["student"])
+    client.post(f"/quizzes/{course['quiz1'].id}/submit", json={"answers": [1, 1]}, headers=student_headers)
+    client.post(f"/quizzes/{course['quiz2'].id}/submit", json={"answers": [1, 1]}, headers=student_headers)
+    client.post(f"/quizzes/{course['module_exam'].id}/submit", json={"answers": [0, 0, 0, 0]}, headers=student_headers)
+    sub = client.post(f"/assignments/{course['assignment'].id}/submit", headers=student_headers)
     client.post(f"/submissions/{sub.json()['submission_id']}/grade",
-                json={"facilitator_id": users["facilitator"].id, "score": 4})
-    final = client.post(f"/quizzes/{course['final_exam'].id}/submit",
-                         json={"student_id": student_id, "answers": [0, 0, 0, 0]})
+                json={"score": 4}, headers=headers_for(users["facilitator"]))
+    final = client.post(f"/quizzes/{course['final_exam'].id}/submit", json={"answers": [0, 0, 0, 0]}, headers=student_headers)
     verification_id = final.json()["verification_id"]
 
     resp = client.get(f"/certificates/verify/{verification_id}")
