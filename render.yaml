@@ -28,7 +28,13 @@ services:
     # The app no longer creates tables itself: every start applies any pending
     # Alembic migrations first (a no-op when already current), then launches the
     # server. Done at start, not build, so the database is guaranteed reachable.
-    startCommand: alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port $PORT
+    # --no-access-log: the app writes its own structured request log (method, path,
+    # status, duration, user id). uvicorn's access log would duplicate every line and
+    # also records query strings, which can contain names or emails from searches.
+    startCommand: alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port $PORT --no-access-log
+    # Render polls this; it returns 200 only while the database answers a query, and
+    # replaces/restarts the service if it keeps failing. See GET /health in main.py.
+    healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
         fromDatabase:

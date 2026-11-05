@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -70,6 +70,7 @@ def create_access_token(user_id: int) -> str:
 
 
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(_bearer),
     db: Session = Depends(get_db),
 ) -> models.User:
@@ -83,6 +84,7 @@ def get_current_user(
     user = db.get(models.User, user_id)
     if user is None:
         raise HTTPException(401, "This token's user no longer exists.")
+    request.state.user_id = user.id  # so the request log can say who made the call
     return user
 
 

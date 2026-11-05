@@ -30,7 +30,7 @@ const API_PREFIXES = [
 // from a cache. (Previously /me/progress fell through to the cache-first shell
 // path and froze at its first-ever response, so a student's progress looked
 // stale after completing a quiz -- and a cached copy could outlive a logout.)
-const BYPASS_PREFIXES = ["/me/", "/auth/", "/admin/", "/school-admin/", "/facilitator/"];
+const BYPASS_PREFIXES = ["/me/", "/auth/", "/admin/", "/school-admin/", "/facilitator/", "/health"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -234,6 +234,8 @@ backend/
   admin.py        Admin content-authoring + user/cohort management API
   schemas.py      Request/response shapes
   database.py     SQLite by default; reads DATABASE_URL for Postgres
+  security.py     Rate limits, CORS allow-list, security headers
+  observability.py  Structured request logging + generic-500 handling
   alembic.ini     Alembic config; alembic/ holds env.py and versions/ — the
   alembic/        migration history that creates the schema (the app itself
                   no longer calls create_all)
@@ -328,6 +330,20 @@ development. `render.yaml` sets the first two for you.
 | `ALLOWED_ORIGINS` | Comma-separated list of other websites allowed to call the API from a browser, e.g. `https://app.example.com`. Default: localhost only. The bundled frontend is served by the app itself (same origin) and needs no entry, so leave this unset unless a separate site must call the API. |
 | `TRUSTED_PROXY_HOPS` | How many reverse proxies sit in front of the app (Render: 1). The rate limiter then takes each visitor's address from the proxy-appended end of `X-Forwarded-For`. **If you deploy behind a proxy and leave this at 0, every visitor shares one login budget.** Don't set it higher than the real number of proxies, or clients can fake their address. |
 | `LOGIN_RATE_LIMIT`, `SIGNUP_RATE_LIMIT` | Per-IP limits on `POST /auth/login` and `POST /auth/signup`. Default `10/minute` each. A whole classroom behind one school router shares one address, so raise `SIGNUP_RATE_LIMIT` if a class signs up together. |
+
+**Health check and logs.** `GET /health` needs no login and is never
+rate-limited: it returns `200 {"status":"ok"}` only if the database answers a
+query, otherwise `503 {"status":"unavailable"}` (the cause goes to the log,
+not the caller). `render.yaml` points Render's `healthCheckPath` at it.
+Every request writes one JSON line to stdout — time, level, `request_id`,
+method, path, status, `duration_ms`, and `user_id` when logged in — which
+Render captures with no extra service. Query strings, request bodies and
+tokens are never logged. An unhandled error returns the client only
+`Internal server error (reference <request_id>)`; the full traceback is
+logged once, server-side, under that same id, and every response carries an
+`X-Request-ID` header. `LOG_LEVEL` (default `INFO`; `DEBUG` also shows
+`/health` polls) sets the verbosity. `render.yaml` starts uvicorn with
+`--no-access-log` so its own access log doesn't duplicate these lines.
 
 Every response also carries `X-Content-Type-Options: nosniff` and
 `X-Frame-Options: DENY`. The rate-limit counters live in the app's memory:

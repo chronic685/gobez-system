@@ -16,14 +16,18 @@ Run:
 Docs:
     http://localhost:8000/docs
 """
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+import observability
 import security
 import models
 import schemas
@@ -40,6 +44,13 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 # (run `alembic upgrade head` once, and again after pulling a new migration).
 
 app = FastAPI(title="Gobez Systems Prototype")
+# Middleware order: the LAST one added is the OUTERMOST. Request logging goes
+# in first (innermost) so it sees the app's real result, including unhandled
+# exceptions, which it turns into a generic 500 while logging the traceback.
+# CORS and the security headers wrap it, so even a 500 carries them.
+observability.configure_logging()
+app.add_middleware(observability.RequestLoggingMiddleware)
+
 # CORS: only the origins listed in ALLOWED_ORIGINS (default: localhost). The
 # bundled frontend is same-origin and doesn't need CORS at all. Auth uses a
 # Bearer header, not cookies, so credentials are not enabled.
@@ -54,6 +65,22 @@ app.state.limiter = security.limiter
 app.add_exception_handler(RateLimitExceeded, security.rate_limit_handler)
 app.include_router(admin.router)
 app.include_router(school_admin.router)
+
+
+# ---------- Health ----------
+
+@app.get("/health")
+def health(db: Session = Depends(get_db)):
+    """For the host's health check / uptime monitors. No auth, never
+    rate-limited. 200 only if the database actually answers a query; on any
+    failure it returns 503 with a fixed body (the cause goes to the log, not
+    to whoever is probing)."""
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:
+        observability.log_event(observability.error_log, logging.ERROR, "health_check_failed", exc_info=True)
+        return JSONResponse({"status": "unavailable"}, status_code=503)
+    return {"status": "ok"}
 
 
 # ---------- Auth ----------
