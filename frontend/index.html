@@ -53,6 +53,50 @@
   .tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
   #install-bar{display:none;align-items:center;justify-content:space-between;gap:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13px}
   #install-bar button{padding:7px 12px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-size:13px;white-space:nowrap}
+
+  /* ---------- Learning Mode: distraction-free lesson / quiz view ---------- */
+  /* A fixed full-viewport shell that sits over the normal page header while a
+     chapter or exam is open; leaving it just re-renders the course home. */
+  .lm-shell{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-columns:260px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .lm-topbar,.lm-backdrop{display:none}
+  .lm-side{background:#fff;border-right:1px solid var(--edge);overflow-y:auto;overscroll-behavior:contain;padding:16px 0}
+  .lm-course{font-size:15px;font-weight:600;margin:0 16px 4px}
+  .lm-side .linklike{display:inline-block;margin:0 16px 12px}
+  .lm-module{font-size:12px;font-weight:600;color:var(--quiet);text-transform:uppercase;letter-spacing:.03em;margin:14px 16px 4px}
+  .lm-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 16px 9px 13px;border-left:3px solid transparent;color:var(--ink);text-decoration:none;font-size:14px;cursor:pointer}
+  .lm-item:hover{background:var(--bg)}
+  .lm-item.current{background:#eff6ff;border-left-color:var(--accent);font-weight:600}
+  .lm-item.locked{color:var(--quiet);cursor:default}
+  .lm-item.locked:hover{background:none}
+  .lm-col{display:flex;flex-direction:column;min-height:0;min-width:0}
+  .lm-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain}
+  .lm-content{max-width:680px;margin:0 auto;padding:28px 20px 36px}
+  .lm-title{font-size:22px;line-height:1.3;margin:0 0 14px}
+  .lm-subtitle{font-size:17px;margin:26px 0 2px}
+  .lm-lesson{font-size:17px;line-height:1.65;white-space:pre-line}
+  .lm-content hr{border:none;border-top:1px solid var(--edge);margin:26px 0 0}
+  .lm-content fieldset{border:none;padding:0;margin:0}
+  .lm-content label.choice:has(input:checked){border-color:var(--accent);background:#eff6ff}
+  .lm-actionbar{background:#fff;border-top:1px solid var(--edge);padding:12px 20px}
+  .lm-actioninner{max-width:680px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .lm-actioninner .quiet{flex:1 1 auto}
+  .lm-actioninner .btns{display:flex;gap:8px;flex:0 0 auto}
+  .lm-actioninner button.primary{display:inline-block;width:auto;margin-top:0;padding:11px 22px}
+  .lm-actioninner button:disabled{opacity:.6;cursor:default}
+  @media (max-width:700px){
+    .lm-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+    .lm-topbar{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--edge);padding:8px 12px}
+    .lm-burger{flex:0 0 auto;width:40px;height:40px;border:1px solid var(--edge);background:#fff;border-radius:8px;font-size:20px;line-height:1;cursor:pointer}
+    .lm-toptitle{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .lm-side{position:absolute;top:0;bottom:0;left:0;width:min(280px,82vw);z-index:30;transform:translateX(-100%);visibility:hidden;transition:transform .2s ease,visibility 0s linear .2s;box-shadow:none}
+    .lm-shell.open .lm-side{transform:none;visibility:visible;transition:transform .2s ease;box-shadow:2px 0 12px rgba(0,0,0,.18)}
+    .lm-shell.open .lm-backdrop{display:block;position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.35)}
+    .lm-content{padding:20px 16px 28px}
+    .lm-actionbar{padding:10px 16px}
+    .lm-actioninner .quiet{flex-basis:100%}
+    .lm-actioninner .btns{width:100%}
+    .lm-actioninner button.primary{flex:1}
+  }
 </style>
 </head>
 <body>
@@ -259,6 +303,7 @@ async function renderStudentHome() {
     return;
   }
 
+  STUDENT = { course, progress }; // reused by Learning Mode, not refetched
   let html = "";
   if (progress && progress.certificate_issued) {
     html += `<div class="card cert"><div class="quiet">CERTIFICATE EARNED</div>
@@ -310,53 +355,240 @@ async function renderStudentHome() {
   app.innerHTML = html;
 }
 
+// ---------- Learning Mode: distraction-free lesson / quiz view ----------
+// Reuses the course + progress that renderStudentHome already fetched (kept in
+// STUDENT) for the sidebar instead of asking the server again. Only the lesson
+// text/questions are fetched per item, and progress is refreshed once after a
+// quiz is submitted, since that's the one thing that changes.
+let STUDENT = { course: null, progress: null };
+let LM = null; // { key, kind, quizId, count, passed } for the item currently open
+
+// The course flattened into the order a student works through it:
+// each module's chapters, then that module's exam, and finally the final exam.
+function lmItems() {
+  const { course, progress } = STUDENT;
+  const items = [];
+  course.modules.forEach((m, mi) => {
+    const pm = progress ? progress.modules[mi] : null;
+    m.chapters.forEach((c, ci) => items.push({
+      key: "c" + c.id, kind: "chapter", chapterId: c.id, mi, ci, label: c.title,
+      passed: !!(pm && pm.chapters[ci].quiz_passed), locked: false,
+    }));
+    if (m.module_exam_id) items.push({
+      key: "m" + m.id, kind: "module", quizId: m.module_exam_id, mi, label: "Module exam",
+      passed: !!(pm && pm.module_exam_passed),
+      locked: !(pm && pm.chapters.every(c => c.quiz_passed)),
+    });
+  });
+  if (course.final_exam_id) items.push({
+    key: "final", kind: "final", quizId: course.final_exam_id, label: "Final exam",
+    passed: !!(progress && progress.final_exam_passed),
+    locked: !(progress && progress.modules.every(m => m.module_exam_passed)),
+  });
+  return items;
+}
+
+// The next item after the open one that is not yet passed and not locked.
+function lmNextTarget() {
+  const items = lmItems();
+  const at = items.findIndex(i => i.key === LM.key);
+  return items.slice(at + 1).find(i => !i.passed && !i.locked) || null;
+}
+
+function lmGo(key) {
+  const item = lmItems().find(i => i.key === key);
+  if (!item || item.locked) return;
+  if (item.kind === "chapter") openChapter(item.chapterId);
+  else openExamById(item.quizId, item.kind === "final" ? "Final Exam" : "Module Exam");
+}
+function lmNext() {
+  const next = lmNextTarget();
+  if (next) lmGo(next.key); else renderStudentHome();
+}
+
+function renderLmSidebar() {
+  const { course } = STUDENT;
+  const items = lmItems();
+  const row = (i) => {
+    const pill = i.locked ? `<span class="pill lock">Locked</span>`
+      : i.passed ? `<span class="pill pass">Passed</span>`
+      : `<span class="pill todo">Open</span>`;
+    if (i.locked) return `<div class="lm-item locked"><span>${esc(i.label)}</span>${pill}</div>`;
+    const current = i.key === LM.key;
+    return `<a class="lm-item${current ? " current" : ""}" href="#"${current ? ' aria-current="page"' : ""}
+      onclick="lmGo('${i.key}');return false;"><span>${esc(i.label)}</span>${pill}</a>`;
+  };
+  let html = `<p class="lm-course">${esc(course.title)}</p>
+    <a class="linklike" href="#" onclick="renderStudentHome();return false;">&larr; Back to course</a>`;
+  course.modules.forEach((m, mi) => {
+    html += `<p class="lm-module">Week ${m.week_number} — ${esc(m.title)}</p>`;
+    items.filter(i => i.mi === mi).forEach(i => { html += row(i); });
+  });
+  const fin = items.find(i => i.kind === "final");
+  if (fin) html += `<p class="lm-module">Finish</p>` + row(fin);
+  document.getElementById("lm-nav").innerHTML = html;
+}
+
+function renderLmActions() {
+  const box = document.getElementById("lm-actions");
+  if (!box) return;
+  if (!LM.passed) {
+    const answered = document.querySelectorAll("#quiz-form input:checked").length;
+    box.innerHTML = `<span class="quiet" id="lm-answered">${answered} of ${LM.count} answered</span>
+      <div class="btns"><button class="primary" id="lm-submit" onclick="submitQuiz()">Submit</button></div>`;
+    return;
+  }
+  const next = lmNextTarget();
+  const label = !next ? "Back to course" : next.kind === "chapter" ? "Next lesson →"
+    : next.kind === "module" ? "Next: Module exam →" : "Next: Final exam →";
+  box.innerHTML = `<span class="quiet">${LM.kind === "chapter" ? "Quiz passed." : "Passed."}</span>
+    <div class="btns">${LM.kind === "chapter" ? `<button class="secondary" onclick="lmRetake()">Retake quiz</button>` : ""}
+    <button class="primary" id="lm-next" onclick="lmNext()">${label}</button></div>`;
+}
+
 async function openChapter(chapterId) {
-  const chapter = await api(`/chapters/${chapterId}`);
-  renderQuizPage(chapter.title, chapter.lesson_content, chapter.quiz, chapter.quiz.id);
+  let chapter;
+  try { chapter = await api(`/chapters/${chapterId}`); }
+  catch (e) { return lmLoadError(e); }
+  renderQuizPage(chapter.title, chapter.lesson_content, chapter.quiz, chapter.quiz ? chapter.quiz.id : null, "c" + chapterId);
 }
 async function openExamById(quizId, label) {
-  const quiz = await api(`/quizzes/${quizId}`);
-  renderQuizPage(label, null, quiz, quizId);
+  let quiz;
+  try { quiz = await api(`/quizzes/${quizId}`); }
+  catch (e) { return lmLoadError(e); }
+  const item = lmItems().find(i => i.quizId === quizId);
+  renderQuizPage(label, null, quiz, quizId, item ? item.key : "q" + quizId);
+}
+function lmLoadError(e) {
+  const msg = `<div class="result fail">Couldn't open this: ${esc(e.message)}</div>`;
+  const content = document.getElementById("lm-content");
+  if (content) content.insertAdjacentHTML("afterbegin", msg);
+  else app.innerHTML = `<div class="card">${msg}<button class="secondary" onclick="renderStudentHome()">Back to course</button></div>`;
 }
 
-function renderQuizPage(title, lesson, quiz, quizId) {
-  let html = `<div class="card">`;
-  if (lesson) html += `<p class="module-title">${title}</p><p>${lesson}</p><hr>`;
-  html += `<p class="module-title">${lesson ? "Chapter quiz" : title}</p>
-    <p class="quiet">Pass mark: ${quiz.pass_mark_percent}%</p>
-    <form id="quiz-form">`;
-  quiz.questions.forEach((q, qi) => {
-    html += `<div class="question"><p>${qi + 1}. ${q.text}</p>`;
-    q.choices.forEach((choice, ci) => {
-      html += `<label class="choice"><input type="radio" name="q${qi}" value="${ci}"> ${choice}</label>`;
+function renderQuizPage(title, lesson, quiz, quizId, key) {
+  const item = lmItems().find(i => i.key === key);
+  const sideScroll = document.querySelector(".lm-side");
+  const keepScroll = sideScroll ? sideScroll.scrollTop : 0;
+  LM = {
+    key, kind: item ? item.kind : "chapter", quizId,
+    count: quiz ? quiz.questions.length : 0,
+    passed: item ? item.passed : false,
+  };
+  if (!quiz) LM.passed = true; // a chapter with no quiz has nothing to submit
+  let body = `<h1 class="lm-title">${esc(title)}</h1>`;
+  if (lesson) body += `<div class="lm-lesson">${esc(lesson)}</div><hr>`;
+  if (quiz) {
+    body += `<h2 class="lm-subtitle">${lesson ? "Chapter quiz" : "Questions"}</h2>
+      <p class="quiet">Pass mark: ${quiz.pass_mark_percent}%</p>
+      <form id="quiz-form" onsubmit="return false"><fieldset id="quiz-fields"${LM.passed ? " disabled" : ""}>`;
+    quiz.questions.forEach((q, qi) => {
+      body += `<div class="question"><p>${qi + 1}. ${esc(q.text)}</p>`;
+      q.choices.forEach((choice, ci) => {
+        body += `<label class="choice"><input type="radio" name="q${qi}" value="${ci}"> ${esc(choice)}</label>`;
+      });
+      body += `</div>`;
     });
-    html += `</div>`;
+    body += `</fieldset></form><div id="quiz-result" aria-live="polite"></div>`;
+  }
+  app.innerHTML = `<div class="lm-shell" id="lm-shell">
+    <div class="lm-topbar">
+      <button class="lm-burger" id="lm-burger" aria-label="Course menu" aria-expanded="false" aria-controls="lm-side">&#9776;</button>
+      <span class="lm-toptitle">${esc(title)}</span>
+    </div>
+    <aside class="lm-side" id="lm-side"><nav id="lm-nav" aria-label="Course navigation"></nav></aside>
+    <div class="lm-backdrop" id="lm-backdrop"></div>
+    <div class="lm-col">
+      <div class="lm-scroll"><article class="lm-content" id="lm-content">${body}</article></div>
+      <div class="lm-actionbar"><div class="lm-actioninner" id="lm-actions"></div></div>
+    </div>
+  </div>`;
+  renderLmSidebar();
+  renderLmActions();
+  const side = document.getElementById("lm-side");
+  side.scrollTop = keepScroll;
+  const setDrawer = (open) => {
+    document.getElementById("lm-shell").classList.toggle("open", open);
+    document.getElementById("lm-burger").setAttribute("aria-expanded", String(open));
+  };
+  document.getElementById("lm-burger").onclick = () =>
+    setDrawer(!document.getElementById("lm-shell").classList.contains("open"));
+  document.getElementById("lm-backdrop").onclick = () => setDrawer(false);
+  const form = document.getElementById("quiz-form");
+  if (form) form.addEventListener("change", () => {
+    if (!LM.passed) {
+      const el = document.getElementById("lm-answered");
+      if (el) el.textContent = `${document.querySelectorAll("#quiz-form input:checked").length} of ${LM.count} answered`;
+    }
   });
-  html += `</form><div id="quiz-result"></div>
-    <button class="primary" onclick="submitQuiz(${quizId}, ${quiz.questions.length})">Submit</button>
-    <p><a class="linklike" href="#" onclick="renderStudentHome();return false;">&larr; Back to course</a></p></div>`;
-  app.innerHTML = html;
+}
+document.addEventListener("keydown", (e) => {
+  const shell = document.getElementById("lm-shell");
+  if (e.key === "Escape" && shell && shell.classList.contains("open")) {
+    shell.classList.remove("open");
+    document.getElementById("lm-burger").setAttribute("aria-expanded", "false");
+  }
+});
+
+function lmRetake() {
+  LM.passed = false;
+  document.getElementById("quiz-fields").disabled = false;
+  document.getElementById("quiz-form").reset();
+  document.getElementById("quiz-result").innerHTML = "";
+  renderLmActions();
 }
 
-async function submitQuiz(quizId, count) {
+// A passed result updates the local copy right away (so the sidebar pill and the
+// "Next" button are instant), then reconciles with the server's progress.
+function lmMarkPassedLocally(item, result) {
+  const p = STUDENT.progress;
+  if (!p || !item) return;
+  if (item.kind === "chapter") p.modules[item.mi].chapters[item.ci].quiz_passed = true;
+  else if (item.kind === "module") p.modules[item.mi].module_exam_passed = true;
+  else if (item.kind === "final") {
+    p.final_exam_passed = true;
+    if (result.certificate_issued) { p.certificate_issued = true; p.verification_id = result.verification_id; }
+  }
+}
+
+async function submitQuiz() {
+  const { key, quizId, count } = LM;
   const answers = [];
   for (let i = 0; i < count; i++) {
-    const checked = document.querySelector(`input[name="q${i}"]:checked`);
+    const checked = document.querySelector(`#quiz-form input[name="q${i}"]:checked`);
     answers.push(checked ? parseInt(checked.value) : -1);
   }
+  const box = document.getElementById("quiz-result");
+  const left = answers.filter(a => a < 0).length;
+  if (left > 0) { // don't burn a limited exam attempt on a half-finished form
+    box.innerHTML = `<div class="result fail">Please answer every question first (${left} left).</div>`;
+    return;
+  }
+  const btn = document.getElementById("lm-submit");
+  if (btn) btn.disabled = true;
   try {
     const result = await api(`/quizzes/${quizId}/submit`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ answers }),
     });
-    const box = document.getElementById("quiz-result");
+    if (!LM || LM.key !== key) return; // student navigated elsewhere meanwhile
     box.innerHTML = `<div class="result ${result.passed ? "pass" : "fail"}">
       Score: ${result.score_percent}% — ${result.passed ? "Passed" : "Not yet — try again"}
-      ${result.certificate_issued ? `<br><strong>Certificate issued! ID: ${result.verification_id}</strong>` : ""}
+      ${result.certificate_issued ? `<br><strong>Certificate issued! ID: ${esc(result.verification_id)}</strong>` : ""}
     </div>`;
+    if (!result.passed) { if (btn) btn.disabled = false; return; }
+    LM.passed = true;
+    document.getElementById("quiz-fields").disabled = true;
+    lmMarkPassedLocally(lmItems().find(i => i.key === key), result);
+    renderLmSidebar(); renderLmActions();
+    try { // reconcile with the server (e.g. exam/assignment states we can't derive locally)
+      STUDENT.progress = await api(`/me/progress/${COURSE_ID}`);
+      if (LM && LM.key === key) { renderLmSidebar(); renderLmActions(); }
+    } catch (e) { /* keep the local update */ }
   } catch (e) {
-    document.getElementById("quiz-result").innerHTML = `<div class="result fail">${e.message}</div>`;
+    box.innerHTML = `<div class="result fail">${esc(e.message)}</div>`;
+    if (btn) btn.disabled = false;
   }
 }
 

@@ -9,7 +9,9 @@
 // deletes every cache not named here, which also purges stale per-user API
 // responses (e.g. an old /me/progress) that earlier versions stored.
 // v3: /me/ and /facilitator/ are now network-only (see BYPASS_PREFIXES).
-const SHELL_CACHE = "gobez-shell-v3";
+// v4: new Learning Mode lesson/quiz layout in index.html (the page is cache-first,
+//     so returning devices only pick up a changed index.html when this name changes).
+const SHELL_CACHE = "gobez-shell-v4";
 const DATA_CACHE = "gobez-data-v2";
 
 const SHELL_FILES = [
