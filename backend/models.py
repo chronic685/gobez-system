@@ -91,6 +91,7 @@ class Chapter(Base):
     order_index = Column(Integer, nullable=False)
     title = Column(String, nullable=False)
     lesson_content = Column(Text, nullable=False)  # stand-in for video/PDF/voice note
+    video_url = Column(String, nullable=True)  # optional YouTube link shown above the lesson
 
     module = relationship("Module", back_populates="chapters")
     quiz = relationship("Quiz", back_populates="chapter", uselist=False)

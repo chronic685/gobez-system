@@ -216,6 +216,7 @@ def get_chapter(chapter_id: int, db: Session = Depends(get_db)):
         "id": chapter.id,
         "title": chapter.title,
         "lesson_content": chapter.lesson_content,
+        "video_url": chapter.video_url,
         "quiz": None
         if quiz is None
         else {

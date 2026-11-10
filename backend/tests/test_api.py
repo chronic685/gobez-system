@@ -264,3 +264,11 @@ def test_verify_real_certificate(client, users, course, headers_for):
     body = resp.json()
     assert body["valid"] is True
     assert body["student_name"] == users["student"].name
+
+
+def test_chapter_video_url_is_null_by_default_and_returned_when_set(client, course, db_session):
+    cid = course["chapter1"].id
+    assert client.get(f"/chapters/{cid}").json()["video_url"] is None
+    course["chapter1"].video_url = "https://www.youtube.com/watch?v=O96fE1E-rf8"
+    db_session.commit()
+    assert client.get(f"/chapters/{cid}").json()["video_url"] == "https://www.youtube.com/watch?v=O96fE1E-rf8"

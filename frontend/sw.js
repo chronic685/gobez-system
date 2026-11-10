@@ -11,7 +11,8 @@
 // v3: /me/ and /facilitator/ are now network-only (see BYPASS_PREFIXES).
 // v4: new Learning Mode lesson/quiz layout in index.html (the page is cache-first,
 //     so returning devices only pick up a changed index.html when this name changes).
-const SHELL_CACHE = "gobez-shell-v4";
+// v5: optional lesson video embed in index.html.
+const SHELL_CACHE ="gobez-shell-v5";
 const DATA_CACHE = "gobez-data-v2";
 
 const SHELL_FILES = [

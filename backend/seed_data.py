@@ -744,6 +744,7 @@ def seed():
     db.flush()
 
     c1 = models.Chapter(module_id=m1.id, order_index=1, title="Why Cramming Doesn't Work",
+                         video_url="https://www.youtube.com/watch?v=O96fE1E-rf8",
                          lesson_content="Cramming the night before a test can feel productive, but most of "
                          "what you cram fades within days because your brain never has to retrieve it again. "
                          "Spaced repetition -- reviewing material at increasing intervals over days or weeks -- "
@@ -754,6 +755,7 @@ def seed():
     c1.quiz = add_quiz(db, "chapter", CHAPTER_1_1_QUESTIONS, chapter_id=c1.id)
 
     c2 = models.Chapter(module_id=m1.id, order_index=2, title="Active Recall vs Re-reading",
+                         video_url="https://www.youtube.com/watch?v=_X0mgOOSpLU",
                          lesson_content="Re-reading your notes feels easy, and that ease can be mistaken for "
                          "actually knowing the material. Active recall -- closing your notes and trying to "
                          "write down or say everything you remember, then checking what you missed -- is a "
@@ -779,6 +781,7 @@ def seed():
     db.flush()
 
     c3 = models.Chapter(module_id=m2.id, order_index=1, title="Good Questions vs Lazy Questions",
+                         video_url="https://www.youtube.com/watch?v=yOgAbKJGrTA",
                          lesson_content="A lazy question can be answered without any real thinking -- 'what's "
                          "the answer?' or a yes/no with no follow-up. A good question is specific and shows the "
                          "asker already tried to think it through: 'Why does this method work better than that "
@@ -789,6 +792,7 @@ def seed():
     c3.quiz = add_quiz(db, "chapter", CHAPTER_2_1_QUESTIONS, chapter_id=c3.id)
 
     c4 = models.Chapter(module_id=m2.id, order_index=2, title="The 5 Whys Technique",
+                         video_url="https://www.youtube.com/watch?v=TjPFZaMe2yw",
                          lesson_content="The 5 Whys technique finds the root cause of a problem by asking "
                          "'why' repeatedly -- about 5 times, as a rough guide. Example: 'I failed the test.' "
                          "Why? 'I didn't study enough.' Why? 'I ran out of time.' Why? 'I was managing time "
@@ -813,6 +817,7 @@ def seed():
     db.flush()
 
     c5 = models.Chapter(module_id=m3.id, order_index=1, title="Finding Your Learning Gaps",
+                         video_url="https://www.youtube.com/watch?v=eVajQPuRmk8",
                          lesson_content="A learning gap is the difference between what you know now and what "
                          "you need to know. Find gaps by testing yourself honestly, noticing which topics make "
                          "you hesitate, and asking: 'Could I teach this to someone else right now?' If not, "
@@ -856,6 +861,7 @@ def seed():
     c7.quiz = add_quiz(db, "chapter", CHAPTER_4_1_QUESTIONS, chapter_id=c7.id)
 
     c8 = models.Chapter(module_id=m4.id, order_index=2, title="Notes You'll Actually Use Later",
+                         video_url="https://www.youtube.com/watch?v=VlKfihm2MN4",
                          lesson_content="Copying sentences word-for-word into a notebook feels productive but skips "
                          "the step that actually builds understanding: processing the idea in your own words. Good "
                          "notes are organized around the questions you asked before reading, written in language "
@@ -952,6 +958,7 @@ def seed():
     db.flush()
 
     c13 = models.Chapter(module_id=m7.id, order_index=1, title="Common Thinking Traps",
+                          video_url="https://www.youtube.com/watch?v=vKA4w2O61Xo",
                           lesson_content="Confirmation bias is the tendency to seek out and favor information that "
                           "confirms what you already believe, while overlooking what challenges it. Jumping to a "
                           "broad conclusion from a very small sample is a related trap: 'I met two rude people "
@@ -987,6 +994,7 @@ def seed():
     db.flush()
 
     c15 = models.Chapter(module_id=m8.id, order_index=1, title="Breaking Down a Big Problem",
+                          video_url="https://www.youtube.com/watch?v=8GQZuzIdeQQ",
                           lesson_content="Before trying to solve anything, define the actual problem precisely. "
                           "'My grades are bad' is too vague to act on; 'I'm scoring under 60% specifically on "
                           "timed math tests' names something you can actually work on. Once a problem is defined "
@@ -1031,6 +1039,7 @@ def seed():
     c17.quiz = add_quiz(db, "chapter", CHAPTER_9_1_QUESTIONS, chapter_id=c17.id)
 
     c18 = models.Chapter(module_id=m9.id, order_index=2, title="Building a Focus Habit",
+                          video_url="https://www.youtube.com/watch?v=wtl5UrrgU8c",
                           lesson_content="The Pomodoro technique breaks work into short focused sprints -- 25 "
                           "minutes, say -- followed by a short break that lets attention reset before the next "
                           "sprint. Designing your environment to remove distractions before you start, like "
@@ -1055,6 +1064,7 @@ def seed():
     db.flush()
 
     c19 = models.Chapter(module_id=m10.id, order_index=1, title="Receiving Feedback Well",
+                          video_url="https://www.youtube.com/watch?v=0YNeyBANrTI",
                           lesson_content="Receiving feedback well means separating feedback about your work from "
                           "feedback about your worth as a person. Hearing 'this paragraph is confusing' and "
                           "concluding 'I'm a bad writer forever' collapses a specific, fixable comment into a "
@@ -1090,6 +1100,7 @@ def seed():
     db.flush()
 
     c21 = models.Chapter(module_id=m11.id, order_index=1, title="Growth Mindset",
+                          video_url="https://www.youtube.com/watch?v=phgjouv0BUA",
                           lesson_content="A growth mindset is the belief that ability can grow through effort, "
                           "strategy, and practice. A fixed mindset treats failure as proof you simply aren't "
                           "capable, full stop. The difference matters most after something goes wrong: a growth "
@@ -1100,6 +1111,7 @@ def seed():
     c21.quiz = add_quiz(db, "chapter", CHAPTER_11_1_QUESTIONS, chapter_id=c21.id)
 
     c22 = models.Chapter(module_id=m11.id, order_index=2, title="Running Your Own Retrospective",
+                          video_url="https://www.youtube.com/watch?v=R1vskiVDwl4",
                           lesson_content="After a mistake, a real retrospective names specifically what happened, "
                           "why it happened, and one concrete change for next time -- not a vague 'I'll just try "
                           "harder.' Using the 5 Whys from Week 2 helps dig past the first surface explanation to "
@@ -1123,6 +1135,7 @@ def seed():
     db.flush()
 
     c23 = models.Chapter(module_id=m12.id, order_index=1, title="Putting the Pieces Together",
+                          video_url="https://www.youtube.com/watch?v=1mLQFm3wEfw",
                           lesson_content="This course's ideas -- spaced repetition and active recall, asking good "
                           "questions, learning gaps and goals, reading and note-taking, memory tricks, checking "
                           "evidence, spotting reasoning traps, breaking down problems, focus habits, feedback, and "
