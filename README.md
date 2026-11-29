@@ -303,8 +303,32 @@ of only on your own machine. To use it:
    deploy and applies any new migrations on later ones. That is schema
    only. Once it's deployed, insert the course content and demo accounts
    exactly once: open the web service's **Shell** tab in the Render
-   dashboard and run `python seed_data.py`. Re-running it later is harmless:
-   it prints "Already seeded." and changes nothing.
+   dashboard (needs a paid compute plan — Shell isn't on the free tier; see
+   below for seeding without it) and run `python seed_data.py`. Re-running
+   it later is harmless: it prints "Already seeded." and changes nothing.
+
+   **The demo accounts' password**: `seed_data.py` only uses the well-known
+   `password123` password (the one in "Running it" below) against a local
+   SQLite database. Against anything else — Postgres, including this
+   Blueprint's `gobez-db` — it refuses that password outright (it's printed
+   in this very README, so it would hand out admin access to anyone who's
+   read the code) and either uses a password you set in the `SEED_DEMO_PASSWORD`
+   environment variable, or generates a random one and prints it once,
+   uncopyable from anywhere else. Set a real password or copy the generated
+   one down immediately.
+
+   **Seeding without Shell access** (free tier): run `seed_data.py` from
+   your own machine, pointed at the live database instead of your local
+   one — copy the **External Database URL** from the `gobez-db` page in the
+   Render dashboard (keep it private: it embeds the database password) and:
+   ```bash
+   cd backend
+   pip install -r requirements.txt
+   DATABASE_URL="<External Database URL>" SEED_DEMO_PASSWORD="<a real password>" python3 seed_data.py
+   ```
+   (PowerShell: `$env:DATABASE_URL = '...'`, `$env:SEED_DEMO_PASSWORD = '...'`,
+   `py seed_data.py`, then `Remove-Item Env:DATABASE_URL,Env:SEED_DEMO_PASSWORD`
+   so later commands in that terminal don't still point at the live database.)
 4. Visit the service's `.onrender.com` URL. Everything else (signup,
    login, the admin page, certificate verification) works exactly as it
    does locally.

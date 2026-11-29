@@ -9,12 +9,14 @@ This script only INSERTS data. It does not create tables: the schema comes
 from the Alembic migrations, so run `alembic upgrade head` first (once per
 database, and again after pulling a new migration).
 """
+import os
+import secrets
 import sys
 from datetime import datetime, timezone
 
 from sqlalchemy import inspect
 
-from database import engine, SessionLocal
+from database import engine, SessionLocal, DATABASE_URL
 from auth import hash_password
 import models
 
@@ -720,6 +722,41 @@ def add_quiz(db, quiz_type, questions, pass_mark=70.0, max_retakes=None, **kwarg
     return quiz
 
 
+def _demo_password():
+    """The password this script gives every demo account.
+
+    Returns (password, was_generated).
+
+    Local SQLite -- the zero-setup default when DATABASE_URL isn't set --
+    is a throwaway file on this machine, not reachable over a network, so a
+    fixed well-known password is fine there and keeps "just clone and run"
+    working.
+
+    Any other database (Postgres, including Render's) is assumed reachable
+    from the internet, so the well-known local password is refused outright
+    -- it's printed in this repo's own README, so seeding a remote database
+    with it would hand out admin access to anyone who's read the code. Set
+    SEED_DEMO_PASSWORD to choose the password explicitly, or leave it unset
+    to get a random one generated and printed once (not saved anywhere else
+    -- copy it down when seed() prints it).
+    """
+    if DATABASE_URL.startswith("sqlite"):
+        return "password123", False
+
+    override = os.environ.get("SEED_DEMO_PASSWORD")
+    if override:
+        if override == "password123":
+            sys.exit(
+                "SEED_DEMO_PASSWORD is set to 'password123' -- that's the "
+                "well-known local-demo password printed in this repo's own "
+                "README. Refusing to seed a non-SQLite database with it. "
+                "Set SEED_DEMO_PASSWORD to a real password instead."
+            )
+        return override, False
+
+    return secrets.token_urlsafe(18), True
+
+
 def seed():
     if not inspect(engine).has_table("courses"):
         sys.exit(
@@ -1172,10 +1209,8 @@ def seed():
 
     # ---- People ----
     # One demo account per role, with a real password so each can log in
-    # through POST /auth/login exactly like a real signup. DEMO_PASSWORD
-    # is intentionally simple -- this is throwaway local demo data, never
-    # production credentials.
-    DEMO_PASSWORD = "password123"
+    # through POST /auth/login exactly like a real signup.
+    DEMO_PASSWORD, password_was_generated = _demo_password()
     pw = hash_password(DEMO_PASSWORD)
 
     school = models.School(name="Demo School", contact_email="office@gobez-demo.com")
@@ -1228,7 +1263,13 @@ def seed():
         f"facilitator id={facilitator.id}, cohort id={cohort.id}, "
         f"admin id={admin_user.id}, school_admin id={school_admin_user.id}"
     )
-    print(f"Demo login credentials (password is '{DEMO_PASSWORD}' for all of them):")
+    if password_was_generated:
+        print(
+            f"Generated a random password for every demo account below -- "
+            f"it is NOT stored anywhere, so copy it now: {DEMO_PASSWORD}"
+        )
+    else:
+        print(f"Demo login credentials (password is '{DEMO_PASSWORD}' for all of them):")
     print(f"  Student:     student@gobez-demo.com")
     print(f"  Facilitator: facilitator@gobez-demo.com")
     print(f"  Parent:      parent@gobez-demo.com")
