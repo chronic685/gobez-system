@@ -232,7 +232,13 @@ def course_progress(db: Session, student_id: int, course_id: int) -> dict:
     for module in course.modules:
         chapters_out = []
         for chapter in module.chapters:
-            passed = chapter.quiz is not None and _passed_quiz(db, student_id, chapter.quiz)
+            # A chapter with no quiz (the normal case now that assessment
+            # happens only at the module exam / final exam) has nothing to
+            # block on, so it reads as already "passed" here -- this keeps
+            # it consistent with _module_chapters_passed's own skip-if-none
+            # rule, so a module's exam isn't permanently stuck "locked"
+            # just because its chapters were never given quizzes.
+            passed = chapter.quiz is None or _passed_quiz(db, student_id, chapter.quiz)
             best = _best_score(db, student_id, chapter.quiz.id) if chapter.quiz else None
             chapters_out.append(
                 {"chapter": chapter.title, "quiz_passed": passed, "best_score": best}

@@ -125,6 +125,11 @@ def create_chapter(module_id: int, body: schemas.AdminChapterIn, db: Session = D
         order_index=body.order_index,
         title=body.title,
         lesson_content=body.lesson_content,
+        video_url=body.video_url,
+        visualize_description=body.visualize_description,
+        visualize_notes=body.visualize_notes,
+        visualize_svg=body.visualize_svg,
+        real_life_text=body.real_life_text,
     )
     db.add(chapter)
     db.commit()
@@ -141,6 +146,16 @@ def update_chapter(chapter_id: int, body: schemas.AdminChapterUpdateIn, db: Sess
         chapter.title = body.title
     if body.lesson_content is not None:
         chapter.lesson_content = body.lesson_content
+    if body.video_url is not None:
+        chapter.video_url = body.video_url
+    if body.visualize_description is not None:
+        chapter.visualize_description = body.visualize_description
+    if body.visualize_notes is not None:
+        chapter.visualize_notes = body.visualize_notes
+    if body.visualize_svg is not None:
+        chapter.visualize_svg = body.visualize_svg
+    if body.real_life_text is not None:
+        chapter.real_life_text = body.real_life_text
     db.commit()
     db.refresh(chapter)
     return {"id": chapter.id, "title": chapter.title}

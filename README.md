@@ -8,16 +8,19 @@ the System Design Plan.
 ## What's actually implemented
 
 - **Content hierarchy**: Course → Module (all 12 weeks, fully built out) →
-  Chapter → Lesson, exactly as drawn in the System Design Plan.
-- **Assessment engine**: chapter quizzes (70% pass, unlimited retakes, best
-  score kept), module exams (70% pass, up to 2 retakes, gated behind every
-  chapter quiz in that module), a final exam (70% pass, up to 2 retakes,
-  gated behind every module exam), and facilitator-graded assignments (0–4
-  rubric).
+  Chapter → Lesson / Visualize It (a diagram) / Real-Life Example / an
+  optional video, exactly as drawn in the System Design Plan. There is no
+  chapter-level quiz — by design, assessment happens only at the module exam
+  and the final exam, not after every chapter.
+- **Assessment engine**: module exams (70% pass, up to 2 retakes), a final
+  exam (70% pass, up to 2 retakes, gated behind every module exam), and
+  facilitator-graded assignments (0–4 rubric). The data model still supports
+  a quiz attached directly to a chapter (nothing is removed from the schema),
+  it's just unused by this course's seed data.
 - **Certification logic**: a certificate is issued automatically — no manual
-  step — the instant a student's record shows every chapter quiz passed,
-  every module exam passed, the final exam passed, and every assignment
-  graded 2 or higher. Each certificate gets a public verification ID.
+  step — the instant a student's record shows every module exam passed, the
+  final exam passed, and every assignment graded 2 or higher. Each
+  certificate gets a public verification ID.
 - **Real authentication**: signup and login with hashed passwords (bcrypt)
   and signed JWTs (`POST /auth/signup`, `POST /auth/login`, `GET /auth/me`).
   Every endpoint that acts as a particular user takes that identity from
@@ -69,19 +72,22 @@ the System Design Plan.
 
 ## Scope, on purpose
 
-All 12 weeks of the course are built out here, each with real lesson
-content, two chapter quizzes, one assignment, and one module exam — 264 real
-quiz questions total (120 across the 24 chapter quizzes, 120 across the 12
-module exams, 24 in the final exam), not placeholder text. Weeks 1-3 cover
-how learning and memory actually work (spaced repetition, active recall) and
-asking good questions; weeks 4-9 cover reading/note-taking, memory
-techniques, evaluating evidence, spotting bad reasoning, problem-solving, and
-focus; weeks 10-12 cover feedback, learning from mistakes, and a capstone
-that has students revisit their own Week 3 learning plan with everything
-they've learned since. The System Design Plan sets the architecture (content
-hierarchy, assessment engine, certification logic); the specific week-by-week
-topics for this course were designed during the build, since no planning
-document specifies them at that level of detail.
+All 12 weeks of the course are built out here, each with two real chapters
+(a lesson, a "Visualize It" diagram, a real-life example, and usually a
+short video — no chapter quiz), one assignment, and one module exam — 72
+real exam questions total (5 per module exam × 12, plus 12 in the final
+exam), not placeholder text. Weeks 1-3 cover how learning and memory
+actually work (growth mindset, short- vs. long-term memory, active recall,
+the forgetting curve, spaced review); weeks 4-6 cover critical thinking
+(facts/opinions/assumptions, weak arguments, the 5 Whys, media literacy,
+problem definition, decomposition); weeks 7-9 cover reasoning and decisions
+(confirmation bias, correlation vs. causation, tradeoffs, loss aversion,
+learning from mistakes, asking for feedback); weeks 10-12 cover focus,
+communication, and a capstone that has students apply the whole toolkit to
+a real decision and write their own one-page learning system. The System
+Design Plan sets the architecture (content hierarchy, assessment engine,
+certification logic); the specific week-by-week topics, lesson content, and
+diagrams come from this course's own curriculum docs.
 
 Also out of scope, by design (see the System Design Plan's Open Decisions):
 offline sync and certificate visual design. Authentication and a real
@@ -260,11 +266,9 @@ render.yaml       Render Blueprint — deploys the backend + a managed
 Every rule from the System Design Plan was exercised end to end while
 building this, not just written down:
 
-- A student cannot take a module exam until every chapter quiz in that
-  module is passed (tested — returns a 400 with a clear message).
-- A student cannot take the final exam until every module exam is passed.
+- A student cannot take the final exam until every module exam is passed
+  (tested — returns a 400 with a clear message).
 - Module/final exam retakes are capped at 2 — a 4th attempt is refused.
-- Chapter quiz retakes are unlimited, and the best score is what counts.
 - The certificate is issued automatically the moment the *last* missing
   condition (an assignment grade, in testing) is met — no one has to
   remember to issue it.
@@ -275,8 +279,8 @@ building this, not just written down:
   enrolled in that cohort, and a facilitator who isn't assigned to a cohort
   is refused rather than shown someone else's students.
 - A second course, built entirely through the admin page (`/admin.html`)
-  with no Python script, was taken by a student from chapter quiz through
-  to a certificate during testing — the admin-authored path and the
+  with no Python script, was taken by a student from the first lesson
+  through to a certificate during testing — the admin-authored path and the
   hand-seeded path run through identical logic.
 - A student's own JWT is the only way to act as that student — submitting
   a quiz or assignment with no token, someone else's token, or the wrong

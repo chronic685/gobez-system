@@ -13,7 +13,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Gobez">
 <style>
-  :root{--ink:#1a1a1a;--quiet:#666;--edge:#ddd;--accent:#2563eb;--good:#15803d;--bad:#b91c1c;--bg:#fafafa}
+  :root{--ink:#1a1a1a;--quiet:#666;--edge:#ddd;--accent:#2563eb;--good:#15803d;--bad:#b91c1c;--bg:#fafafa;
+    /* Tokens referenced by chapter "Visualize It" diagrams (authored as standalone SVG with
+       var(--cds-*) fills/strokes so they theme with the rest of the app). */
+    --cds-text-primary:#1a1a1a;--cds-text-secondary:#666;--cds-chart-axis:#9ca3af;
+    --cds-chart-grid:#e5e7eb;--cds-chart-status-good:#15803d;--cds-chart-status-warning:#b45309;
+    --cds-chart-status-critical:#b91c1c;--cds-chart-categorical-1:#2563eb}
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45}
   header{background:#fff;border-bottom:1px solid var(--edge);padding:14px 16px;position:sticky;top:0;z-index:5}
@@ -76,6 +81,14 @@
   .lm-video{position:relative;width:100%;aspect-ratio:16/9;margin:0 0 20px;border-radius:8px;overflow:hidden;background:#000}
   .lm-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .lm-lesson{font-size:17px;line-height:1.65;white-space:pre-line}
+  .lm-eyebrow{font-size:12px;font-weight:600;color:var(--quiet);text-transform:uppercase;letter-spacing:.04em;margin:0 0 10px}
+  .lm-figure{margin:0 0 14px;padding:14px;border:1px solid var(--edge);border-radius:10px;background:#fff}
+  .lm-figure svg{width:100%;height:auto;display:block}
+  .lm-notes{font-size:14px;color:var(--quiet);background:var(--bg);border-radius:8px;padding:10px 12px;margin:14px 0 0}
+  .lm-steps{display:flex;gap:6px;margin:0 0 18px}
+  .lm-steps .dot{width:8px;height:8px;border-radius:999px;background:var(--edge)}
+  .lm-steps .dot.current{background:var(--accent)}
+  .lm-steps .dot.done{background:var(--good)}
   .lm-content hr{border:none;border-top:1px solid var(--edge);margin:26px 0 0}
   .lm-content fieldset{border:none;padding:0;margin:0}
   .lm-content label.choice:has(input:checked){border-color:var(--accent);background:#eff6ff}
@@ -317,11 +330,9 @@ async function renderStudentHome() {
     const pm = progress ? progress.modules[idx] : null;
     html += `<div class="card">
       <p class="module-title">Week ${m.week_number} — ${m.title}</p>`;
-    m.chapters.forEach((c, ci) => {
-      const passed = pm && pm.chapters[ci].quiz_passed;
+    m.chapters.forEach((c) => {
       html += `<div class="chapter-row">
         <a class="linklike" href="#" onclick="openChapter(${c.id});return false;">${c.title}</a>
-        <span class="pill ${passed ? "pass" : "todo"}">${passed ? "Passed" : "Open"}</span>
       </div>`;
     });
     const examUnlocked = pm && pm.chapters.every(c => c.quiz_passed);
@@ -394,7 +405,12 @@ function lmItems() {
 function lmNextTarget() {
   const items = lmItems();
   const at = items.findIndex(i => i.key === LM.key);
-  return items.slice(at + 1).find(i => !i.passed && !i.locked) || null;
+  // Chapters have no chapter-level quiz any more, so they're always "passed"
+  // (that's what keeps them from blocking the module exam) -- but that must
+  // NOT make "Next" skip straight over an unread chapter. A chapter is only
+  // ever skipped for being locked (never happens); module/final exams are
+  // still skipped once genuinely passed, same as before.
+  return items.slice(at + 1).find(i => i.kind === "chapter" ? !i.locked : (!i.passed && !i.locked)) || null;
 }
 
 function lmGo(key) {
@@ -412,7 +428,10 @@ function renderLmSidebar() {
   const { course } = STUDENT;
   const items = lmItems();
   const row = (i) => {
-    const pill = i.locked ? `<span class="pill lock">Locked</span>`
+    // Chapters have no pass/fail state of their own (no chapter quiz) -- they're
+    // just lesson pages to read, so no pill. Module/final exam items keep theirs.
+    const pill = i.kind === "chapter" ? ""
+      : i.locked ? `<span class="pill lock">Locked</span>`
       : i.passed ? `<span class="pill pass">Passed</span>`
       : `<span class="pill todo">Open</span>`;
     if (i.locked) return `<div class="lm-item locked"><span>${esc(i.label)}</span>${pill}</div>`;
@@ -434,6 +453,21 @@ function renderLmSidebar() {
 function renderLmActions() {
   const box = document.getElementById("lm-actions");
   if (!box) return;
+  if (LM.kind === "chapter") {
+    // A chapter is just its sections (Lesson / Visualize It / Real-Life Example /
+    // Video) -- no quiz, nothing to "pass". Back/Next page between them, and
+    // Next on the last one hands off to whatever comes next in the course.
+    const isLast = LM.sectionIdx === LM.sections.length - 1;
+    const nextItem = isLast ? lmNextTarget() : null;
+    const nextLabel = !isLast ? "Next →"
+      : !nextItem ? "Back to course"
+      : nextItem.kind === "chapter" ? "Next lesson →"
+      : nextItem.kind === "module" ? "Next: Module exam →" : "Next: Final exam →";
+    box.innerHTML = `<span class="quiet">${esc(LM.sections[LM.sectionIdx].label)} (${LM.sectionIdx + 1} of ${LM.sections.length})</span>
+      <div class="btns">${LM.sectionIdx > 0 ? `<button class="secondary" onclick="lmChapterBack()">&larr; Back</button>` : ""}
+      <button class="primary" onclick="lmChapterAdvance()">${nextLabel}</button></div>`;
+    return;
+  }
   if (!LM.passed) {
     const answered = document.querySelectorAll("#quiz-form input:checked").length;
     box.innerHTML = `<span class="quiet" id="lm-answered">${answered} of ${LM.count} answered</span>
@@ -443,23 +477,35 @@ function renderLmActions() {
   const next = lmNextTarget();
   const label = !next ? "Back to course" : next.kind === "chapter" ? "Next lesson →"
     : next.kind === "module" ? "Next: Module exam →" : "Next: Final exam →";
-  box.innerHTML = `<span class="quiet">${LM.kind === "chapter" ? "Quiz passed." : "Passed."}</span>
-    <div class="btns">${LM.kind === "chapter" ? `<button class="secondary" onclick="lmRetake()">Retake quiz</button>` : ""}
-    <button class="primary" id="lm-next" onclick="lmNext()">${label}</button></div>`;
+  box.innerHTML = `<span class="quiet">Passed.</span>
+    <div class="btns"><button class="primary" id="lm-next" onclick="lmNext()">${label}</button></div>`;
 }
 
 async function openChapter(chapterId) {
   let chapter;
   try { chapter = await api(`/chapters/${chapterId}`); }
   catch (e) { return lmLoadError(e); }
-  renderQuizPage(chapter.title, chapter.lesson_content, chapter.quiz, chapter.quiz ? chapter.quiz.id : null, "c" + chapterId, chapter.video_url);
+  // A chapter is split into separate pages -- Lesson, Visualize It, Real-Life
+  // Example, then the video (if any) last, rather than one long scroll with the
+  // video first. Any section the chapter has no content for is just skipped.
+  const sections = [];
+  if (chapter.lesson_content) sections.push({ type: "lesson", label: "Lesson", body: chapter.lesson_content });
+  if (chapter.visualize_svg || chapter.visualize_description) sections.push({
+    type: "visualize", label: "Visualize It", svg: chapter.visualize_svg,
+    description: chapter.visualize_description, notes: chapter.visualize_notes,
+  });
+  if (chapter.real_life_text) sections.push({ type: "reallife", label: "Real-Life Example", body: chapter.real_life_text });
+  const embed = youtubeEmbedUrl(chapter.video_url);
+  if (embed) sections.push({ type: "video", label: "Video", embed });
+  if (sections.length === 0) sections.push({ type: "lesson", label: "Lesson", body: "" });
+  renderChapterPage(chapter.title, sections, "c" + chapterId);
 }
 async function openExamById(quizId, label) {
   let quiz;
   try { quiz = await api(`/quizzes/${quizId}`); }
   catch (e) { return lmLoadError(e); }
   const item = lmItems().find(i => i.quizId === quizId);
-  renderQuizPage(label, null, quiz, quizId, item ? item.key : "q" + quizId);
+  renderExamPage(label, quiz, quizId, item ? item.key : "q" + quizId);
 }
 function lmLoadError(e) {
   const msg = `<div class="result fail">Couldn't open this: ${esc(e.message)}</div>`;
@@ -483,35 +529,12 @@ function youtubeEmbedUrl(url) {
   return id && /^[\w-]{11}$/.test(id) ? "https://www.youtube.com/embed/" + id : null;
 }
 
-function renderQuizPage(title, lesson, quiz, quizId, key, videoUrl) {
-  const item = lmItems().find(i => i.key === key);
+// Builds the lm-shell skeleton (sidebar + topbar + content + action bar) around
+// whatever body HTML the caller wants in #lm-content, and wires up the mobile
+// drawer. Shared by the chapter stepper and the module/final exam page.
+function mountLmShell(title, bodyHtml) {
   const sideScroll = document.querySelector(".lm-side");
   const keepScroll = sideScroll ? sideScroll.scrollTop : 0;
-  LM = {
-    key, kind: item ? item.kind : "chapter", quizId,
-    count: quiz ? quiz.questions.length : 0,
-    passed: item ? item.passed : false,
-  };
-  if (!quiz) LM.passed = true; // a chapter with no quiz has nothing to submit
-  let body = `<h1 class="lm-title">${esc(title)}</h1>`;
-  const embed = youtubeEmbedUrl(videoUrl);
-  if (embed) body += `<div class="lm-video"><iframe src="${esc(embed)}" title="${esc(title)} (video)"
-    loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
-    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe></div>`;
-  if (lesson) body += `<div class="lm-lesson">${esc(lesson)}</div><hr>`;
-  if (quiz) {
-    body += `<h2 class="lm-subtitle">${lesson ? "Chapter quiz" : "Questions"}</h2>
-      <p class="quiet">Pass mark: ${quiz.pass_mark_percent}%</p>
-      <form id="quiz-form" onsubmit="return false"><fieldset id="quiz-fields"${LM.passed ? " disabled" : ""}>`;
-    quiz.questions.forEach((q, qi) => {
-      body += `<div class="question"><p>${qi + 1}. ${esc(q.text)}</p>`;
-      q.choices.forEach((choice, ci) => {
-        body += `<label class="choice"><input type="radio" name="q${qi}" value="${ci}"> ${esc(choice)}</label>`;
-      });
-      body += `</div>`;
-    });
-    body += `</fieldset></form><div id="quiz-result" aria-live="polite"></div>`;
-  }
   app.innerHTML = `<div class="lm-shell" id="lm-shell">
     <div class="lm-topbar">
       <button class="lm-burger" id="lm-burger" aria-label="Course menu" aria-expanded="false" aria-controls="lm-side">&#9776;</button>
@@ -520,7 +543,7 @@ function renderQuizPage(title, lesson, quiz, quizId, key, videoUrl) {
     <aside class="lm-side" id="lm-side"><nav id="lm-nav" aria-label="Course navigation"></nav></aside>
     <div class="lm-backdrop" id="lm-backdrop"></div>
     <div class="lm-col">
-      <div class="lm-scroll"><article class="lm-content" id="lm-content">${body}</article></div>
+      <div class="lm-scroll"><article class="lm-content" id="lm-content">${bodyHtml}</article></div>
       <div class="lm-actionbar"><div class="lm-actioninner" id="lm-actions"></div></div>
     </div>
   </div>`;
@@ -535,13 +558,6 @@ function renderQuizPage(title, lesson, quiz, quizId, key, videoUrl) {
   document.getElementById("lm-burger").onclick = () =>
     setDrawer(!document.getElementById("lm-shell").classList.contains("open"));
   document.getElementById("lm-backdrop").onclick = () => setDrawer(false);
-  const form = document.getElementById("quiz-form");
-  if (form) form.addEventListener("change", () => {
-    if (!LM.passed) {
-      const el = document.getElementById("lm-answered");
-      if (el) el.textContent = `${document.querySelectorAll("#quiz-form input:checked").length} of ${LM.count} answered`;
-    }
-  });
 }
 document.addEventListener("keydown", (e) => {
   const shell = document.getElementById("lm-shell");
@@ -551,12 +567,80 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-function lmRetake() {
-  LM.passed = false;
-  document.getElementById("quiz-fields").disabled = false;
-  document.getElementById("quiz-form").reset();
-  document.getElementById("quiz-result").innerHTML = "";
-  renderLmActions();
+// ---- Module / final exam page (unchanged: one page, the quiz) ----
+function renderExamPage(title, quiz, quizId, key) {
+  const item = lmItems().find(i => i.key === key);
+  LM = { key, kind: item ? item.kind : "module", quizId, count: quiz.questions.length, passed: item ? item.passed : false };
+  let body = `<h1 class="lm-title">${esc(title)}</h1>
+    <h2 class="lm-subtitle">Questions</h2>
+    <p class="quiet">Pass mark: ${quiz.pass_mark_percent}%</p>
+    <form id="quiz-form" onsubmit="return false"><fieldset id="quiz-fields"${LM.passed ? " disabled" : ""}>`;
+  quiz.questions.forEach((q, qi) => {
+    body += `<div class="question"><p>${qi + 1}. ${esc(q.text)}</p>`;
+    q.choices.forEach((choice, ci) => {
+      body += `<label class="choice"><input type="radio" name="q${qi}" value="${ci}"> ${esc(choice)}</label>`;
+    });
+    body += `</div>`;
+  });
+  body += `</fieldset></form><div id="quiz-result" aria-live="polite"></div>`;
+  mountLmShell(title, body);
+  const form = document.getElementById("quiz-form");
+  if (form) form.addEventListener("change", () => {
+    if (!LM.passed) {
+      const el = document.getElementById("lm-answered");
+      if (el) el.textContent = `${document.querySelectorAll("#quiz-form input:checked").length} of ${LM.count} answered`;
+    }
+  });
+}
+
+// ---- Chapter stepper: Lesson / Visualize It / Real-Life Example / Video, one at a time ----
+function chapterSectionHtml(title, section) {
+  let inner = `<h1 class="lm-title">${esc(title)}</h1><p class="lm-eyebrow">${esc(section.label)}</p>`;
+  if (section.type === "lesson" || section.type === "reallife") {
+    inner += `<div class="lm-lesson">${esc(section.body)}</div>`;
+  } else if (section.type === "visualize") {
+    if (section.svg) inner += `<figure class="lm-figure">${section.svg}</figure>`;
+    if (section.description) inner += `<p class="lm-lesson">${esc(section.description)}</p>`;
+    if (section.notes) inner += `<p class="lm-notes">${esc(section.notes)}</p>`;
+  } else if (section.type === "video") {
+    inner += `<div class="lm-video"><iframe src="${esc(section.embed)}" title="${esc(title)} (video)"
+      loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
+      allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe></div>`;
+  }
+  return inner;
+}
+function lmStepsHtml() {
+  if (LM.sections.length <= 1) return "";
+  return `<div class="lm-steps">` + LM.sections.map((s, i) =>
+    `<span class="dot${i === LM.sectionIdx ? " current" : i < LM.sectionIdx ? " done" : ""}" title="${esc(s.label)}"></span>`
+  ).join("") + `</div>`;
+}
+function renderChapterSectionBody() {
+  const content = document.getElementById("lm-content");
+  if (!content) return;
+  content.innerHTML = lmStepsHtml() + chapterSectionHtml(LM.title, LM.sections[LM.sectionIdx]);
+  const scroll = document.querySelector(".lm-scroll");
+  if (scroll) scroll.scrollTop = 0;
+}
+function renderChapterPage(title, sections, key) {
+  LM = { key, kind: "chapter", quizId: null, count: 0, passed: true, sections, sectionIdx: 0, title };
+  mountLmShell(title, lmStepsHtml() + chapterSectionHtml(title, sections[0]));
+}
+function lmChapterAdvance() {
+  if (LM.sectionIdx < LM.sections.length - 1) {
+    LM.sectionIdx++;
+    renderChapterSectionBody();
+    renderLmActions();
+  } else {
+    lmNext();
+  }
+}
+function lmChapterBack() {
+  if (LM.sectionIdx > 0) {
+    LM.sectionIdx--;
+    renderChapterSectionBody();
+    renderLmActions();
+  }
 }
 
 // A passed result updates the local copy right away (so the sidebar pill and the

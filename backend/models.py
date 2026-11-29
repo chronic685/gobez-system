@@ -91,7 +91,16 @@ class Chapter(Base):
     order_index = Column(Integer, nullable=False)
     title = Column(String, nullable=False)
     lesson_content = Column(Text, nullable=False)  # stand-in for video/PDF/voice note
-    video_url = Column(String, nullable=True)  # optional YouTube link shown above the lesson
+    video_url = Column(String, nullable=True)  # optional YouTube link, shown near the end of the chapter
+    # "Visualize It" section: a short description, optional follow-up notes, and
+    # the diagram itself as a complete standalone <svg ...> string -- nullable
+    # because a chapter seeded before this migration, or one an admin writes
+    # without a diagram, simply has no Visualize It page.
+    visualize_description = Column(Text, nullable=True)
+    visualize_notes = Column(Text, nullable=True)
+    visualize_svg = Column(Text, nullable=True)
+    # "What It Looks Like in Real Life" section.
+    real_life_text = Column(Text, nullable=True)
 
     module = relationship("Module", back_populates="chapters")
     quiz = relationship("Quiz", back_populates="chapter", uselist=False)

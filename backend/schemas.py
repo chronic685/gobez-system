@@ -76,11 +76,21 @@ class AdminChapterIn(BaseModel):
     order_index: int
     title: str
     lesson_content: str
+    video_url: Optional[str] = None
+    visualize_description: Optional[str] = None
+    visualize_notes: Optional[str] = None
+    visualize_svg: Optional[str] = None
+    real_life_text: Optional[str] = None
 
 
 class AdminChapterUpdateIn(BaseModel):
     title: Optional[str] = None
     lesson_content: Optional[str] = None
+    video_url: Optional[str] = None
+    visualize_description: Optional[str] = None
+    visualize_notes: Optional[str] = None
+    visualize_svg: Optional[str] = None
+    real_life_text: Optional[str] = None
 
 
 class AdminQuizIn(BaseModel):

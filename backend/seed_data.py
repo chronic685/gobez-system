@@ -1,9 +1,11 @@
 """Seeds the database with ONE real course: 'Learning How to Learn & Think'
 (the Grade 9-10 flagship named in the business plan) -- all 12 weekly
-modules, each fully built out (lesson content, two chapter quizzes, an
-assignment, and a module exam), plus the course's final exam. Also seeds
-one demo account per role, with real login credentials (see the bottom of
-this file) now that the API requires signing in.
+modules, each with two chapters (lesson + Visualize It diagram + real-life
+example, no chapter-level quiz -- assessment happens only at the module
+exam and the final exam) and an assignment, plus a module exam per module
+and the course's final exam. Also seeds one demo account per role, with
+real login credentials (see the bottom of this file) now that the API
+requires signing in.
 
 This script only INSERTS data. It does not create tables: the schema comes
 from the Alembic migrations, so run `alembic upgrade head` first (once per
@@ -25,690 +27,187 @@ def q(text, choices, correct_index):
     return {"text": text, "choices": choices, "correct_index": correct_index}
 
 
-CHAPTER_1_1_QUESTIONS = [
-    q("What happens to most information crammed the night before a test?",
-      ["It's remembered perfectly for years", "It's mostly forgotten within days",
-       "It becomes a permanent skill", "It transfers automatically to new situations"], 1),
-    q("Spaced repetition means:",
-      ["Studying the same thing for 5 hours straight", "Reviewing material at increasing intervals over time",
-       "Only studying once and trusting memory", "Studying with music playing"], 1),
-    q("Why does spacing out study sessions help memory?",
-      ["It forces your brain to retrieve the information again, strengthening it", "It gives your brain time to forget everything",
-       "It takes less total time than cramming", "It avoids the need to understand the material"], 0),
-    q("A student who crams the night before an exam is most likely to:",
-      ["Recall the material well a month later", "Forget most of it within a week",
-       "Never need to study again", "Understand the material more deeply than someone who studied over weeks"], 1),
-    q("Which is a better long-term study strategy?",
-      ["One long cram session", "Several short sessions spread across days or weeks",
-       "No studying, just show up", "Memorizing without understanding"], 1),
-]
-
-CHAPTER_1_2_QUESTIONS = [
-    q("Active recall means:",
-      ["Reading your notes over and over", "Trying to remember information from memory, without looking",
-       "Highlighting text in different colors", "Listening to a lesson passively"], 1),
-    q("Which is an example of active recall?",
-      ["Re-reading a chapter three times", "Closing the book and writing down everything you remember",
-       "Copying notes word for word", "Watching a video twice"], 1),
-    q("Why is re-reading often a weak study method?",
-      ["It feels easy, which can be mistaken for actually knowing the material", "It takes too long to do",
-       "It's illegal in most schools", "It only works for math"], 0),
-    q("Flashcards you quiz yourself with are an example of:",
-      ["Passive review", "Active recall", "Cramming", "Group study"], 1),
-    q("After reading a chapter, the best next step for active recall is to:",
-      ["Immediately re-read it again", "Close the material and try to summarize it from memory",
-       "Move to the next chapter without reviewing", "Highlight the important sentences"], 1),
-]
-
 MODULE_1_EXAM_QUESTIONS = [
-    q("Cramming the night before a test mostly leads to:",
-      ["Long-term mastery", "Short-term memory that fades quickly",
-       "Better understanding than studying over weeks", "No need to ever review again"], 1),
-    q("Spaced repetition works because it:",
-      ["Takes less effort than cramming", "Forces repeated retrieval over time, which strengthens memory",
-       "Avoids the need to understand anything", "Only works for languages"], 1),
-    q("Active recall is best described as:",
-      ["Reading slowly", "Testing yourself on material without looking at notes",
-       "Copying your notes neatly", "Listening to a recording"], 1),
-    q("A student highlights an entire textbook chapter in yellow. This is an example of:",
-      ["Active recall", "A passive technique that can feel like learning without testing memory",
-       "Spaced repetition", "The 5 Whys"], 1),
-    q("Which study plan best uses spaced repetition for a test in 4 weeks?",
-      ["One 6-hour session the night before", "Short review sessions in week 1, 2, 3, and the week of the test",
-       "No studying until the day before", "Reading the textbook once start to finish"], 1),
-    q("The main risk of re-reading notes as a study method is:",
-      ["It's too fast", "Familiarity with the text can be mistaken for actually remembering it",
-       "It's more expensive than other methods", "It only works for science subjects"], 1),
-    q("Closing your notes and writing down everything you remember about a topic is:",
-      ["Passive review", "Active recall", "Cramming", "A waste of time"], 1),
-    q("Why might cramming feel effective even though it isn't for long-term memory?",
-      ["It produces a short-term performance boost that fades quickly", "It's scientifically proven to be the best method",
-       "It builds skills that last for years", "It's identical to spaced repetition"], 0),
-    q("Flashcards used to quiz yourself (rather than just reading them) are an example of:",
-      ["Cramming", "Active recall", "Passive re-reading", "Group study"], 1),
-    q("Which combination best supports long-term learning?",
-      ["Cramming + re-reading", "Active recall + spaced repetition",
-       "Highlighting + listening passively", "Memorizing without understanding"], 1),
-]
-
-CHAPTER_2_1_QUESTIONS = [
-    q("Which is an example of a lazy question?",
-      ["Why did the market crash in 1929 specifically?", "What's the answer?",
-       "What assumption am I making here that might be wrong?", "How does this connect to what we learned last week?"], 1),
-    q("A good question usually:",
-      ["Can be answered with a single word", "Shows the asker already tried to think it through",
-       "Avoids any specific details", "Is asked without listening to the lesson first"], 1),
-    q("Which question shows the most critical thinking?",
-      ["Is this right?", "What's the homework?", "What evidence would prove this idea wrong?", "Can you just tell me the answer?"], 2),
-    q("Why do lazy questions slow down learning?",
-      ["They take too long to ask", "They skip the thinking step, so the asker doesn't build understanding",
-       "Teachers refuse to answer them", "They are too specific"], 1),
-    q("Turning 'What is photosynthesis?' into a better question might look like:",
-      ["What is photosynthesis? asked twice", "Why do plants need sunlight specifically, and what would happen without it?",
-       "Is this on the test?", "Can someone else answer this?"], 1),
-]
-
-CHAPTER_2_2_QUESTIONS = [
-    q("The 5 Whys technique is used to:",
-      ["Memorize facts faster", "Find the root cause of a problem by repeatedly asking why", "Grade an exam", "Write a 5-paragraph essay"], 1),
-    q("In the 5 Whys, each 'why' should:",
-      ["Repeat the same question exactly", "Dig one level deeper into the cause behind the previous answer",
-       "Change the topic entirely", "Be answered with 'I don't know'"], 1),
-    q("Why is it called '5' Whys specifically?",
-      ["It must always be exactly 5 questions, no more or less", "5 is a rough guide; the real goal is reaching a root cause, however many whys that takes",
-       "It only works with 5 people", "It only works 5% of the time"], 1),
-    q("The first answer in a 5 Whys chain is usually:",
-      ["The root cause", "A surface-level symptom, not the real cause", "Irrelevant", "The only answer that matters"], 1),
-    q("The 5 Whys technique is most useful for:",
-      ["Formatting a document", "Understanding why a problem really happened, not just its symptoms",
-       "Memorizing vocabulary", "Choosing a font"], 1),
+    q('Why does deep processing (not repetition) build lasting memory?',
+      ['It takes longer', 'It creates meaningful connections the brain can retrieve later', "It's required by teachers", 'It uses more paper'], 1),
+    q('A student who explains a mistake aloud and corrects it is combining:',
+      ['Rereading and memorization', 'Active processing and a growth-mindset response to error', 'Confirmation bias and lateral reading', 'Decomposition and the 5 Whys'], 1),
+    q('Which belief fits the course\'s first Law ("memory is the symptom, not the goal")?',
+      ['Study harder, longer, more often', 'Focus on how you process the material, not how many hours you log', "Memory can't be improved", 'Rereading is the best method'], 1),
+    q('A student who thinks "I failed because I\'m bad at this subject" needs to apply:',
+      ['Active recall only', 'A growth-mindset reframe of the failure', 'The forgetting curve', 'Lateral reading'], 1),
+    q('What\'s the common thread between "how you learn matters more than what you memorize" and "growth mindset"?',
+      ['Both say ability and memory are shaped by what you do, not fixed traits', 'Both are about test-taking strategy', 'Both apply only to math', 'Neither is backed by research'], 0),
 ]
 
 MODULE_2_EXAM_QUESTIONS = [
-    q("A lazy question is one that:",
-      ["Shows deep thought", "Can be answered without any real thinking, like 'what's the answer?'",
-       "Uses the 5 Whys", "Is always too long"], 1),
-    q("The 5 Whys technique helps you find:",
-      ["The fastest answer", "The root cause behind a surface problem", "Your test score", "A study schedule automatically"], 1),
-    q("'Why does this work better than that in this specific case?' is an example of:",
-      ["A lazy question", "A good, specific question", "An unanswerable question", "A yes/no question"], 1),
-    q("In a 5 Whys chain, the answer to the first 'why' is usually:",
-      ["The deepest root cause", "A surface symptom that needs more digging", "Irrelevant to the problem", "The final answer"], 1),
-    q("Which shows critical thinking?",
-      ["What's the homework?", "What assumption here might be wrong?", "Can you just tell me?", "Is this on the test?"], 1),
-    q("The number '5' in the 5 Whys technique is:",
-      ["A strict rule that can never change", "A rough guide — you stop once you reach a real root cause",
-       "The number of people required", "Irrelevant to the method"], 1),
-    q("A good question generally requires the asker to:",
-      ["Avoid thinking entirely", "Think about the topic first", "Ask the same question repeatedly without changes",
-       "Wait for someone else to ask first"], 1),
-    q("For 'I failed the test,' which is most likely the ACTUAL root cause after digging with 5 Whys?",
-      ["I'm just bad at tests", "I never built a study schedule", "The test was too hard", "I don't like the subject"], 1),
-    q("Lazy questions slow down learning mainly because they:",
-      ["Take too long to type", "Skip the thinking step that builds real understanding", "Annoy teachers", "Are too specific"], 1),
-    q("Which technique is designed to move past a surface-level symptom?",
-      ["Cramming", "The 5 Whys", "Re-reading", "Highlighting"], 1),
-]
-
-CHAPTER_3_1_QUESTIONS = [
-    q("A learning gap is:",
-      ["A break between school terms", "The difference between what you currently know and what you need to know",
-       "A grade on a report card", "A type of exam"], 1),
-    q("The best way to find a real learning gap is to:",
-      ["Assume you know everything", "Test yourself honestly and notice where you hesitate or get stuck",
-       "Only ask your friends", "Avoid thinking about it"], 1),
-    q("'Could I teach this to someone else right now?' is a good test because:",
-      ["Teaching is always required", "If you can't explain it simply, you likely don't understand it fully yet",
-       "It has nothing to do with understanding", "It only works for math"], 1),
-    q("Which is a sign of a learning gap?",
-      ["Feeling confident and bored with a topic", "Hesitating or guessing when asked to explain a topic",
-       "Finishing homework quickly", "Already having a certificate"], 1),
-    q("Finding learning gaps matters because:",
-      ["It helps you know exactly what to focus on next", "It has no real use",
-       "It replaces the need to study", "It only matters for teachers"], 0),
-]
-
-CHAPTER_3_2_QUESTIONS = [
-    q("Which is a well-formed learning goal?",
-      ["Get better at English", "Read one English short story and summarize it every day for 2 weeks",
-       "Study more", "Pass the class"], 1),
-    q("A specific, time-bound goal is better than a vague one because:",
-      ["It's easier to tell if you actually did it", "Vague goals are illegal in school",
-       "Specific goals take less effort", "Time-bound goals never fail"], 0),
-    q("'Get better at math' is a weak goal mainly because:",
-      ["Math is hard", "It doesn't say what exactly to do or by when, so you can't tell if you achieved it",
-       "It's too specific", "It's too short"], 1),
-    q("A realistic learning goal should match:",
-      ["What a top student can do, regardless of your situation", "The time and resources you actually have available",
-       "What sounds impressive to others", "Nothing — ambition matters more than realism"], 1),
-    q("Which is the most trackable goal?",
-      ["Improve my writing", "Write one paragraph a day for 2 weeks and reread it after",
-       "Be a better student", "Try harder"], 1),
+    q("A student rereads notes 5 times and still blanks on the test. What's the likely issue?",
+      ["They didn't sleep enough", 'They relied on familiarity instead of active recall', 'The test was unfair', 'Their short-term memory is damaged'], 1),
+    q("What's the correct fix for the student in Q1?",
+      ['Reread 5 more times', 'Switch to closed-book recall practice', 'Study for fewer hours', 'Highlight more text'], 1),
+    q('Long-term memory formation depends most on:',
+      ['How information is processed and later retrieved', 'How many total hours are spent reading', 'The color of the ink used', 'Studying only right before sleep'], 0),
+    q('A student recites a poem perfectly 20 years later because, at some point, they:',
+      ['Processed and likely retrieved it repeatedly over time', 'Read it once as a child', 'Have a naturally perfect memory', 'Memorized it under test conditions'], 0),
+    q('Which pairing is correctly matched?',
+      ['Short-term memory — unlimited capacity', 'Active recall — rereading passively', 'Long-term memory — requires proper processing to form', 'Active recall — least effective study method'], 2),
 ]
 
 MODULE_3_EXAM_QUESTIONS = [
-    q("A learning gap is best described as:",
-      ["A school holiday", "The gap between current knowledge and what's needed", "A disciplinary record", "A type of certificate"], 1),
-    q("The best way to find a learning gap is to:",
-      ["Assume everything is fine", "Test yourself honestly and notice where you struggle",
-       "Skip the topic entirely", "Wait for a teacher to tell you"], 1),
-    q("Being unable to explain a topic simply to someone else usually means:",
-      ["You fully understand it", "You likely have a gap in understanding it", "The topic is too easy", "Nothing in particular"], 1),
-    q("A good learning goal should be:",
-      ["Vague and open-ended", "Specific, time-bound, and realistic",
-       "As ambitious as possible with no timeline", "Decided by someone else"], 1),
-    q("'Get better at math' fails as a goal mainly because it's:",
-      ["Too specific", "Not specific or time-bound, so progress can't be measured", "Too short", "Too realistic"], 1),
-    q("A realistic goal takes into account:",
-      ["Only what sounds impressive", "The time and resources you actually have",
-       "What everyone else is doing", "Nothing but ambition"], 1),
-    q("Which goal is most trackable week to week?",
-      ["Study more", "Practice 10 algebra problems a day for 2 weeks", "Try harder", "Get smarter"], 1),
-    q("Finding your learning gaps before setting a goal helps because:",
-      ["It tells you exactly what the goal should focus on", "It has no connection to goal-setting",
-       "It replaces the need for a goal", "It only applies to math"], 0),
-    q("A personal learning plan typically includes:",
-      ["A gap, a specific goal, and a way to check progress", "Only a deadline", "Only a subject name", "A list of other people's goals"], 0),
-    q("The main purpose of building a personal learning plan is to:",
-      ["Impress a teacher", "Turn a vague intention to 'do better' into something specific you can actually act on and track",
-       "Avoid studying", "Replace all exams"], 1),
-]
-
-CHAPTER_4_1_QUESTIONS = [
-    q("Previewing a chapter before reading it closely means:",
-      ["Reading the whole thing twice", "Skimming headings and turning them into questions you want the reading to answer",
-       "Memorizing the table of contents", "Skipping the chapter entirely"], 1),
-    q("Reading with a purpose mainly helps because it:",
-      ["Makes reading faster no matter what", "Gives your brain something specific to look for, instead of passively absorbing words",
-       "Removes the need to take notes", "Only works for fiction"], 1),
-    q("A student who reads a chapter start to finish with no questions in mind is mostly:",
-      ["Reading actively", "Reading passively, with little to focus the brain's attention", "Guaranteed to remember it", "Using the 5 Whys"], 1),
-    q("Turning a heading like 'The Causes of World War I' into a question before reading would look like:",
-      ["Skipping the section", "What actually caused World War I, and which cause mattered most?", "World War I happened in 1914", "Copying the heading twice"], 1),
-    q("The main point of reading with a purpose is to:",
-      ["Finish faster regardless of understanding", "Give your reading a specific goal instead of just moving your eyes over text", "Avoid taking notes", "Make the book shorter"], 1),
-]
-
-CHAPTER_4_2_QUESTIONS = [
-    q("Notes written by copying sentences word-for-word from the text are:",
-      ["The most useful kind of notes", "Weak notes -- copying doesn't force you to understand or process the material", "Required for every subject", "The fastest way to learn"], 1),
-    q("Writing notes in your own words is more useful mainly because:",
-      ["It looks neater", "It forces you to process and understand the idea, not just transcribe it", "It takes less time than copying", "Teachers prefer handwriting"], 1),
-    q("A short summary at the end of a set of notes is useful because it:",
-      ["Repeats the notes exactly", "Forces you to condense the material into what actually mattered", "Is required by law", "Replaces the need to ever read the notes again"], 1),
-    q("Organizing notes around the questions you asked before reading helps because:",
-      ["It makes the notes longer", "It keeps the notes connected to what you were actually trying to find out", "Questions are required by every teacher", "It avoids the need for a summary"], 1),
-    q("Reviewing and rewriting your notes shortly after taking them helps mainly because:",
-      ["It wastes time best spent elsewhere", "It's a form of active recall and spaced review while the material is still fresh", "Notes decay if untouched for an hour", "It replaces the original reading"], 1),
+    q('Using the forgetting curve, when should you schedule your next review?',
+      ["Right as you're about to forget it", 'Only the night before the final', 'Exactly one month later', 'Never, once is enough'], 0),
+    q('Which step of the daily routine most directly practices spacing?',
+      ['Attend', 'The weekly check-in and spaced revisits over days 1, 3, 7, 14', 'Learn', 'Fix'], 1),
+    q('A 2-week review schedule for 50 vocabulary words should include review sessions on approximately:',
+      ['Only day 1', 'Days 1, 3, 7, and 14', 'Every single hour', 'Only the final day'], 1),
+    q('The daily routine and the forgetting curve are connected because:',
+      ["They're unrelated topics", 'The routine is a practical way to apply spaced review in daily study', 'The routine replaces the need for any review', 'The forgetting curve only applies to routines'], 1),
+    q('Skipping the "Recall" step would most hurt:',
+      ['How well material transfers to long-term memory', 'How fast you read', 'How neat your notes are', 'Nothing significant'], 0),
 ]
 
 MODULE_4_EXAM_QUESTIONS = [
-    q("Skimming headings and turning them into questions before reading closely is called:",
-      ["Cramming", "Reading with a purpose", "Passive review", "The 5 Whys"], 1),
-    q("Reading a chapter start to finish with nothing specific in mind to look for is:",
-      ["The most effective method", "Passive reading, with little for the brain to focus on", "Required before note-taking", "A form of active recall"], 1),
-    q("Copying sentences directly from a textbook into your notes:",
-      ["Is the strongest note-taking method", "Skips the processing that actually builds understanding", "Is required for every class", "Guarantees good recall later"], 1),
-    q("Writing notes in your own words works better than copying because it:",
-      ["Is always faster", "Forces you to actually process the idea rather than transcribe it", "Avoids needing to read the material first", "Is required by most schools"], 1),
-    q("A good use of a short summary at the end of your notes is to:",
-      ["Repeat the notes word for word", "Condense everything down to what actually mattered", "Replace the lesson entirely", "Make the notes look longer"], 1),
-    q("Turning 'The Causes of World War I' into 'What actually caused it, and which cause mattered most?' is an example of:",
-      ["A lazy question", "Reading with a purpose", "Passive note-taking", "Cramming"], 1),
-    q("Reviewing your notes shortly after taking them is useful mainly because it:",
-      ["Is a form of active recall while the material is still fresh", "Replaces the need to ever study again", "Only matters for math", "Makes the notes permanent automatically"], 0),
-    q("The biggest weakness of copying text word-for-word as 'notes' is that it:",
-      ["Takes too long to type", "Can feel like studying without requiring any real understanding", "Is illegal in most schools", "Only works for short chapters"], 1),
-    q("Organizing notes around questions you asked before reading helps you:",
-      ["Avoid reading the material at all", "Stay focused on what you were actually trying to find out, not just copy everything", "Finish faster regardless of understanding", "Skip the summary step"], 1),
-    q("Which combination best describes effective reading and note-taking?",
-      ["Read passively, copy notes word-for-word", "Preview with questions, read actively, take notes in your own words, then summarize",
-       "Skip the preview, read once, never review notes", "Memorize the headings only"], 1),
-]
-
-CHAPTER_5_1_QUESTIONS = [
-    q("The forgetting curve describes:",
-      ["How memory improves the longer you wait to review", "How quickly new information fades if it's never reviewed again",
-       "A fixed schedule every student must follow exactly", "Why cramming is the best method"], 1),
-    q("Information fades fastest:",
-      ["A year after you learn it", "Soon after you first learn it, unless it's reviewed", "Only if you never liked the subject", "Only during exams"], 1),
-    q("Reviewing material at the right time mainly does what to the forgetting curve?",
-      ["Nothing -- the curve is fixed", "Resets it, so the information fades more slowly after each review", "Makes you forget faster", "Only works once per topic ever"], 1),
-    q("Why does reviewing material shortly before you'd naturally forget it work so well?",
-      ["It's a coincidence", "It strengthens the memory right as it's about to fade, which is also spaced repetition in action", "It takes more time than any other method", "It only works for languages"], 1),
-    q("A student who learns something once and never reviews it again will most likely:",
-      ["Remember it perfectly forever", "Forget most of it along the forgetting curve", "Understand it more deeply with time", "Need to learn it only partially"], 1),
-]
-
-CHAPTER_5_2_QUESTIONS = [
-    q("Chunking means:",
-      ["Memorizing one giant block of information at once", "Breaking a long list into smaller, grouped pieces that are easier to hold in memory",
-       "Writing information down once and never looking at it again", "A type of exam"], 1),
-    q("A phone number split into groups like 555-123-4567, instead of one long string of digits, is an example of:",
-      ["Cramming", "Chunking", "A lazy question", "The forgetting curve"], 1),
-    q("A mnemonic is:",
-      ["A type of final exam", "A memory trick, like an acronym or a story, that makes information easier to recall", "A rule that only works for math", "A way to avoid studying"], 1),
-    q("Connecting new information to something you already know and understand (elaboration) helps memory mainly because:",
-      ["It makes the new information longer", "It gives the new fact an existing 'hook' in memory to attach to, instead of floating alone", "It replaces the need for review", "It only works for numbers"], 1),
-    q("Which is the best example of using a memory trick rather than brute-force memorizing?",
-      ["Reading a list 50 times in a row", "Turning the first letters of a list into a memorable acronym", "Ignoring the list entirely", "Writing the list once and hoping"], 1),
+    q('An argument with a hidden, unstated assumption is best challenged by:',
+      ['Ignoring it', "Naming the assumption and asking whether it's actually true", 'Agreeing immediately', 'Changing the subject'], 1),
+    q('"Everyone who disagrees with me is just biased" is an example of:',
+      ['A fact', 'An ad hominem-flavored weak argument', 'A strong argument', 'Active recall'], 1),
+    q('Spotting a weak argument and a hidden assumption both require:',
+      ['Memorizing Latin terms', 'Asking whether the evidence actually supports this specific conclusion', 'Agreeing with the speaker', 'Avoiding critical thinking'], 1),
+    q('A political ad says "you\'re either with us or against our country" — this is:',
+      ['A fact', 'A false dilemma', 'A hasty generalization', 'Circular reasoning'], 1),
+    q('The skill common to both chapters this week is:',
+      ['Memorization', 'Critically examining the structure of a claim before accepting it', 'Multitasking', 'Spaced repetition'], 1),
 ]
 
 MODULE_5_EXAM_QUESTIONS = [
-    q("The forgetting curve shows that new information:",
-      ["Gets stronger automatically over time with no effort", "Fades fastest soon after learning it, unless it's reviewed", "Never fades once read once", "Only fades for difficult subjects"], 1),
-    q("Reviewing material at the right time does what to the forgetting curve?",
-      ["Has no effect", "Resets it, slowing the rate of fading", "Speeds up forgetting", "Only matters right before an exam"], 1),
-    q("Chunking is best described as:",
-      ["Studying for long, unbroken hours", "Breaking a long list into smaller, grouped pieces", "A type of final exam", "Reading the same page repeatedly"], 1),
-    q("A phone number written as 555-123-4567 instead of 5551234567 demonstrates:",
-      ["Cramming", "Chunking", "The 5 Whys", "A lazy question"], 1),
-    q("A mnemonic such as an acronym or short story works by:",
-      ["Replacing the need to understand the material", "Making information easier to recall through a memorable trick", "Only working for numbers", "Being required by every teacher"], 1),
-    q("Connecting a new fact to something you already understand well is called:",
-      ["Cramming", "Elaboration", "The forgetting curve", "A lazy question"], 1),
-    q("Why does elaboration (linking new info to existing knowledge) help memory?",
-      ["It gives the new fact an existing hook in memory to attach to", "It makes the new fact longer to read", "It avoids the need for review entirely", "It only works in science class"], 0),
-    q("A student memorizing a long vocabulary list would most benefit from:",
-      ["Reading the whole list once and moving on", "Chunking it into smaller groups and reviewing those groups over several days", "Cramming it the night before the test only", "Ignoring the hardest words"], 1),
-    q("Which pairing best fights the forgetting curve over time?",
-      ["Chunking + cramming once", "Spaced review + mnemonics/elaboration", "Re-reading once + ignoring review", "Highlighting + no review"], 1),
-    q("The main reason memory tricks like mnemonics and chunking work is that they:",
-      ["Make information shorter to read", "Make information easier for the brain to organize, store, and later retrieve", "Replace the need to understand the material", "Only apply to exams, not real life"], 1),
-]
-
-CHAPTER_6_1_QUESTIONS = [
-    q("A fact is best described as:",
-      ["Something many people believe", "A claim that can be checked and verified against evidence", "Whatever sounds the most convincing", "The same thing as an opinion"], 1),
-    q("An opinion differs from a fact in that an opinion is:",
-      ["Always false", "A judgment or preference that can't simply be verified true or false", "Always true", "Something no one is allowed to disagree with"], 1),
-    q("'This city has 3 million people' and 'this is the best city to live in' differ because:",
-      ["Both are facts", "The first can be checked with data; the second is a judgment of value", "Both are opinions", "Neither can ever be checked"], 1),
-    q("'Everyone says this product is amazing' is weak support for a claim mainly because:",
-      ["It's always false", "Popularity isn't evidence that the claim is actually true", "It's always true", "It's a verifiable fact"], 1),
-    q("Treating an unproven claim as true just because it's repeated often is risky because:",
-      ["Repetition is the same as proof", "Repetition alone doesn't make something factually correct", "Repeated claims are always false", "Only experts are allowed to repeat claims"], 1),
-]
-
-CHAPTER_6_2_QUESTIONS = [
-    q("Before accepting a claim, a critical thinker should first ask:",
-      ["Who said it last?", "What evidence actually supports this?", "Is it popular on social media?", "Is it short and catchy?"], 1),
-    q("Considering who is making a claim and what they might gain from it is useful because it:",
-      ["Always proves the claim false", "Helps you notice a possible bias affecting how the claim is presented", "Is irrelevant to whether something is true", "Only matters in court"], 1),
-    q("One example that fits a claim is usually:",
-      ["Enough to prove a general rule", "Not enough on its own to prove a broad, general claim", "Always stronger than a pattern of evidence", "Proof that the opposite is false"], 1),
-    q("A source with an obvious financial interest in a claim being believed should be treated with:",
-      ["Automatic full trust", "Extra scrutiny of their evidence, not automatic rejection or automatic trust", "Complete dismissal with no evaluation", "No more attention than any other source"], 1),
-    q("Strong evidence for a claim typically looks like:",
-      ["A single anecdote", "Multiple, checkable examples or data pointing the same direction", "A confident tone of voice", "How many people shared it online"], 1),
+    q('If a classmate shares a shocking headline, the best first step (combining both chapters) is to:',
+      ['Share it immediately', 'Ask why it might be true or false and check other sources before believing it', "Assume it's true because it's dramatic", 'Ignore it entirely'], 1),
+    q('The 5 Whys and lateral reading are similar because both:',
+      ['Accept the first answer given', 'Dig past the surface to find something more reliable', 'Require no extra effort', 'Are only used in business'], 1),
+    q('A root-cause chain for "this article seems fake" might end at:',
+      ['"I don\'t like the headline"', '"The claim isn\'t supported by any independent source"', '"It\'s too long"', '"I don\'t recognize the author\'s name"'], 1),
+    q('Why might a "5 Whys" chain on a false story reveal it was designed to go viral?',
+      ['Viral content is always true', 'Asking "why was this written" can surface a motive behind a misleading claim', 'All news is fake', 'The 5 Whys only works on machines'], 1),
+    q("This week's shared lesson is:",
+      ['Trust your first reaction', 'Look past the surface — of a problem or a claim — before accepting it', 'Ignore all problems', 'Only question things you dislike'], 1),
 ]
 
 MODULE_6_EXAM_QUESTIONS = [
-    q("A fact is a claim that:",
-      ["Everyone agrees with", "Can be checked and verified against evidence", "Is always popular", "Cannot be questioned"], 1),
-    q("An opinion is best described as:",
-      ["A verified fact", "A judgment or preference that isn't simply true or false", "Always incorrect", "Something no one may disagree with"], 1),
-    q("'This is the best movie ever made' is an example of:",
-      ["A verifiable fact", "An opinion", "A statistic", "A law of physics"], 1),
-    q("'Everyone online says this is true' is weak evidence mainly because:",
-      ["Popularity equals proof", "Popularity alone doesn't make a claim factually correct", "It's always a lie", "Online claims are always facts"], 1),
-    q("Before accepting a claim, the first thing a critical thinker should ask is:",
-      ["Who shared it first?", "What evidence actually supports it?", "How many likes does it have?", "Is it short enough to remember?"], 1),
-    q("Considering who makes a claim and what they might gain from it helps you:",
-      ["Automatically disprove the claim", "Notice a possible bias shaping how the claim is presented", "Ignore the claim entirely", "Prove the claim true"], 1),
-    q("A single example supporting a broad claim is usually:",
-      ["Enough proof on its own", "Not sufficient on its own to prove a general rule", "Stronger than a pattern of data", "Proof of the opposite claim"], 1),
-    q("A source with a financial interest in a claim should be treated with:",
-      ["Full automatic trust", "Extra scrutiny of their evidence specifically", "Complete automatic dismissal", "The same weight as any source, no more thought needed"], 1),
-    q("Strong evidence for a claim generally involves:",
-      ["One confident anecdote", "Multiple checkable examples or data pointing the same direction", "A loud, confident tone", "A large number of shares or likes"], 1),
-    q("The overall skill this module builds is:",
-      ["Accepting any claim stated confidently", "Separating verifiable facts from opinions and checking the evidence behind claims", "Memorizing more vocabulary", "Avoiding all claims entirely"], 1),
-]
-
-CHAPTER_7_1_QUESTIONS = [
-    q("Confirmation bias is the tendency to:",
-      ["Seek out information that challenges your existing beliefs", "Seek out and favor information that confirms what you already believe", "Always be correct", "Never form an opinion"], 1),
-    q("A student who only reads articles that agree with their existing opinion is likely experiencing:",
-      ["The forgetting curve", "Confirmation bias", "Active recall", "A false cause"], 1),
-    q("Jumping to a broad conclusion from a very small sample (like one or two examples) is risky because:",
-      ["Small samples always represent everyone perfectly", "A small sample may not reflect the larger pattern at all", "It's the fastest way to the correct answer", "It's required for good reasoning"], 1),
-    q("'I met two rude people from that city, so everyone there must be rude' is an example of:",
-      ["Strong, careful reasoning", "Jumping to a conclusion from too small a sample", "A verified fact", "Elaboration"], 1),
-    q("Being aware of confirmation bias helps mainly by:",
-      ["Making you agree with everyone", "Reminding you to also look for information that challenges your current belief", "Proving your belief is correct", "Removing the need to check evidence"], 1),
-]
-
-CHAPTER_7_2_QUESTIONS = [
-    q("A strawman argument happens when someone:",
-      ["Accurately restates an opponent's point before responding", "Misrepresents an opponent's argument to make it easier to attack", "Provides strong evidence for their claim", "Asks a clarifying question"], 1),
-    q("Responding to 'we should improve public transportation' with 'so you want to ban all cars?!' is an example of:",
-      ["A fair summary", "A strawman -- twisting the original point into something easier to knock down", "Strong evidence", "The 5 Whys"], 1),
-    q("False cause reasoning assumes that:",
-      ["Correlation always proves causation", "Because B happened after A, A must have caused B, without enough evidence", "Two unrelated events can never happen close together", "Every effect has no cause"], 1),
-    q("'Sales went up the week I wore my lucky socks, so the socks caused the sales increase' is an example of:",
-      ["Strong evidence", "False cause", "A strawman", "A verified fact"], 1),
-    q("The best way to avoid false-cause reasoning is to:",
-      ["Assume the first explanation you think of is correct", "Ask whether other explanations could also explain what happened", "Ignore timing entirely", "Only consider explanations that confirm your belief"], 1),
+    q('The correct order for tackling a big, messy problem is:',
+      ['Decompose first, then define the problem', 'Define the real problem first, then decompose it', 'Skip straight to a solution', 'Ignore the problem'], 1),
+    q('"We\'re behind on the group project" becomes actionable once you:',
+      ['Panic', "Define what's really causing the delay, then break the fix into smaller tasks", 'Blame a teammate', 'Wait until the deadline'], 1),
+    q("Decomposing a problem you haven't correctly defined risks:",
+      ['Solving the wrong problem efficiently', 'Guaranteed success', 'No risk at all', 'Working faster'], 0),
+    q('Both chapters this week emphasize:',
+      ['Acting on the first idea that comes to mind', 'Slowing down: define clearly, then break it down', 'Avoiding group work', 'Memorizing definitions'], 1),
+    q('A well-decomposed, well-defined problem should feel:',
+      ['More overwhelming than before', 'More manageable, with a clear first small step', 'Impossible', 'Exactly the same as before'], 1),
 ]
 
 MODULE_7_EXAM_QUESTIONS = [
-    q("Confirmation bias is the tendency to:",
-      ["Seek out evidence that challenges your beliefs", "Favor information that confirms what you already believe", "Never hold an opinion", "Always be wrong"], 1),
-    q("A student who reads only sources that agree with them is most likely showing:",
-      ["Confirmation bias", "A false cause", "A strawman", "Active recall"], 0),
-    q("Drawing a broad conclusion from just one or two examples is risky because:",
-      ["Small samples always represent the whole group", "A small sample may not reflect the larger pattern", "It's the most reliable form of evidence", "It's required for valid reasoning"], 1),
-    q("A strawman argument involves:",
-      ["Fairly restating the other side's point", "Misrepresenting an argument to make it easier to attack", "Providing strong supporting evidence", "Asking a clarifying question"], 1),
-    q("'So you want to ban all cars?!' in response to 'improve public transit' is an example of:",
-      ["A fair summary", "A strawman", "Strong evidence", "Chunking"], 1),
-    q("False cause reasoning assumes that:",
-      ["Two things happening close in time proves one caused the other", "Correlation requires strong additional evidence before claiming causation", "No two events are ever related", "Timing is always irrelevant"], 0),
-    q("'Sales rose the week I wore lucky socks, so the socks caused it' demonstrates:",
-      ["Strong evidence", "False cause", "Chunking", "A verified fact"], 1),
-    q("The best defense against false-cause reasoning is to:",
-      ["Accept the first explanation that comes to mind", "Ask whether other explanations could also fit what happened", "Ignore the order events happened in", "Only look for confirming explanations"], 1),
-    q("Being aware of your own confirmation bias is useful mainly because it:",
-      ["Proves your belief correct", "Reminds you to also seek out information that challenges your current belief", "Removes the need for evidence", "Makes you agree with everyone"], 1),
-    q("This module's thinking traps (confirmation bias, strawman, false cause) are best handled by:",
-      ["Trusting your first instinct completely", "Slowing down to check the reasoning and evidence behind a claim or argument", "Avoiding all arguments entirely", "Only reading sources you already agree with"], 1),
-]
-
-CHAPTER_8_1_QUESTIONS = [
-    q("Before trying to solve a problem, the most important first step is to:",
-      ["Jump straight to a solution", "Define the actual problem precisely", "Ask a friend to solve it for you", "Avoid thinking about it"], 1),
-    q("A vague problem statement like 'things aren't working' is weak because:",
-      ["It's too specific", "It doesn't say what's actually wrong, so it's hard to know what to fix", "It's too easy to solve", "It's a verified fact"], 1),
-    q("Breaking a large problem into smaller parts helps mainly because:",
-      ["It makes the problem sound bigger", "Each smaller part is easier to understand and solve than the whole at once", "It avoids ever solving the real problem", "It's required by every teacher"], 1),
-    q("'My grades are bad' turned into 'I'm scoring under 60% specifically on timed math tests' is an example of:",
-      ["A vaguer restatement", "Defining the problem more precisely", "A lazy question", "False cause reasoning"], 1),
-    q("Precisely defining a problem before acting mainly prevents:",
-      ["Wasting effort solving the wrong thing", "Solving the problem too quickly", "Needing any evidence at all", "Working with other people"], 0),
-]
-
-CHAPTER_8_2_QUESTIONS = [
-    q("The define-plan-try-review cycle means:",
-      ["Solve the problem once and never check the result", "Define the problem, plan an approach, try it, then review what worked", "Only plan, never try anything", "Skip straight to reviewing"], 1),
-    q("Reviewing after trying a solution is useful because it:",
-      ["Is optional and rarely matters", "Tells you what worked and what to adjust before the next attempt", "Replaces the need to define the problem", "Only applies to math problems"], 1),
-    q("This cycle connects to the 5 Whys (from an earlier module) because both techniques:",
-      ["Have nothing in common", "Involve digging past the surface to understand what's really going on before acting", "Are only useful for exams", "Require no thinking at all"], 1),
-    q("A student whose first attempt at a plan fails should:",
-      ["Give up immediately", "Review what happened, adjust the plan, and try again", "Pretend it worked", "Blame the problem instead of reviewing"], 1),
-    q("The main value of a repeatable problem-solving cycle is that it:",
-      ["Guarantees the first attempt always works", "Gives you a structured way to improve instead of guessing randomly", "Removes the need to ever review your work", "Only works for schoolwork"], 1),
+    q('A person believes a supplement helped their grades because both happened around the same time. This risks:',
+      ['Confirmation bias only', 'Both confirmation bias and a correlation/causation mistake', 'Neither bias', 'Active recall'], 1),
+    q('The best defense against both biases this week is to:',
+      ['Trust your gut', 'Actively look for alternative explanations and disconfirming evidence', 'Ignore all evidence', 'Only consult one source'], 1),
+    q('Confirmation bias and correlation/causation errors are both examples of:',
+      ['Deliberate lies', 'Predictable, systematic reasoning mistakes', 'Random one-off errors', 'Signs of low intelligence'], 1),
+    q('Before concluding "X causes Y" while checking your own biases, you should ask:',
+      ['"Do I want this to be true?" and "could a third factor explain both?"', '"Is this popular?"', '"Who said it first?"', '"Is it short?"'], 0),
+    q("This week's shared lesson is:",
+      ['Trust your first impression of data', 'Slow down and question both your reasoning and the data before concluding', 'Avoid statistics entirely', 'Only scientists need this skill'], 1),
 ]
 
 MODULE_8_EXAM_QUESTIONS = [
-    q("The most important first step before solving a problem is to:",
-      ["Jump straight to a solution", "Define the actual problem precisely", "Avoid thinking about it", "Ask someone else to define it for you"], 1),
-    q("'Things aren't working' is a weak problem statement because it:",
-      ["Is too specific", "Doesn't say what's actually wrong, making it hard to know what to fix", "Is too easy to act on", "Is a verified fact"], 1),
-    q("Breaking a big problem into smaller parts mainly helps because:",
-      ["It makes the problem seem larger", "Each smaller part is easier to tackle than the whole at once", "It avoids solving the real issue", "It's required by law"], 1),
-    q("'My grades are bad' becoming 'I score under 60% on timed math tests specifically' is an example of:",
-      ["A vaguer restatement", "Defining a problem more precisely", "False cause reasoning", "A strawman"], 1),
-    q("The define-plan-try-review cycle is best summarized as:",
-      ["Solve once, never check the result", "Define the problem, plan an approach, try it, then review and adjust", "Only plan, never act", "Review before defining the problem"], 1),
-    q("Reviewing after trying a solution tells you:",
-      ["Nothing useful", "What worked and what to adjust before trying again", "That the problem is now permanently solved", "Only whether you worked quickly"], 1),
-    q("This problem-solving cycle shares a key idea with the 5 Whys technique:",
-      ["Both avoid any real thinking", "Both involve digging past the surface before acting on a problem", "Neither one involves a plan", "Both are types of memory tricks"], 1),
-    q("If a first attempt at solving a problem fails, the best next step is to:",
-      ["Give up", "Review what happened, adjust, and try again", "Pretend the attempt worked", "Blame the problem instead of reviewing the approach"], 1),
-    q("Precisely defining a problem before acting mainly helps you avoid:",
-      ["Solving the wrong problem entirely", "Solving the problem too fast", "Needing a plan at all", "Working with other people"], 0),
-    q("The overall value of a repeatable problem-solving cycle is that it:",
-      ["Guarantees success on the first try", "Replaces random guessing with a structured way to improve", "Only applies to school assignments", "Removes the need to ever define the problem"], 1),
-]
-
-CHAPTER_9_1_QUESTIONS = [
-    q("What people call 'multitasking' is usually, in reality:",
-      ["Doing two things with full attention at once", "Rapid task-switching, which is slower and more error-prone than focusing on one thing", "Always more efficient than single-tasking", "A memory trick"], 1),
-    q("Switching rapidly between tasks tends to make each task:",
-      ["Faster and more accurate", "Slower and more error-prone than doing it with full focus", "Completely unaffected", "Only affect the first task, not the second"], 1),
-    q("Phone notifications are designed, in part, to:",
-      ["Minimize how often you check your phone", "Grab your attention as effectively as possible", "Help you focus better on deep work", "Have no effect on attention"], 1),
-    q("A student who checks their phone every few minutes while studying is most likely:",
-      ["Multitasking effectively with no cost", "Repeatedly breaking and rebuilding focus, which slows real learning", "Using active recall", "Using spaced repetition correctly"], 1),
-    q("The main reason sustained focus feels hard today is that:",
-      ["Human brains have changed recently", "Much of the modern environment (notifications, apps) is built to interrupt attention", "Focus has never been possible for anyone", "It's purely a matter of willpower with no environmental factor"], 1),
-]
-
-CHAPTER_9_2_QUESTIONS = [
-    q("The Pomodoro technique is best described as:",
-      ["One long, uninterrupted study session with no breaks", "Short focused work sprints (e.g. 25 minutes) followed by a short break", "A memory trick for lists", "A type of final exam"], 1),
-    q("Designing your environment to remove distractions (like leaving your phone in another room) works by:",
-      ["Relying entirely on willpower in the moment", "Removing the temptation before it can compete for your attention", "Making studying take longer", "Having no real effect on focus"], 1),
-    q("Relying only on willpower to resist checking your phone, without changing your environment, tends to:",
-      ["Always succeed easily", "Work less reliably than simply removing the distraction beforehand", "Be the single best strategy for focus", "Require no planning at all"], 1),
-    q("A short break between Pomodoro sprints is useful because it:",
-      ["Wastes time that should be spent working", "Lets attention reset before the next focused sprint", "Is required to count the session as valid", "Replaces the need to ever take a longer break"], 1),
-    q("The core idea behind building a 'focus habit' is to:",
-      ["Try harder to resist distraction every single time", "Set up a repeatable structure (time blocks, environment) that makes focusing easier by default", "Multitask more efficiently", "Avoid working on hard tasks entirely"], 1),
+    q('A student avoids applying to a reach college out of fear of rejection, though applying has no real downside. This illustrates:',
+      ['A clear tradeoff', 'Loss aversion distorting an easy decision', 'Confirmation bias', 'The forgetting curve'], 1),
+    q('Naming the tradeoff explicitly helps counter loss aversion because it:',
+      ['Hides the potential loss', 'Makes both the gain and the loss visible and comparable', 'Removes all risk', 'Guarantees a good outcome'], 1),
+    q('Both chapters this week deal with decisions that:',
+      ['Have one obviously correct answer', 'Involve genuine uncertainty or competing values', 'Are always low-stakes', 'Should be avoided entirely'], 1),
+    q('A hard choice paired with high perceived loss is:',
+      ['Easier to make quickly', 'Especially prone to freezing or avoidance', 'Always made correctly', 'Irrelevant to this course'], 1),
+    q("This week's shared lesson is:",
+      ['Avoid every risky decision', 'Name the tradeoff honestly, and recognize when fear of loss distorts the choice', 'Only the "safe" option is ever correct', 'Hard choices should be left to others'], 1),
 ]
 
 MODULE_9_EXAM_QUESTIONS = [
-    q("What's commonly called 'multitasking' is usually:",
-      ["Full attention on two things simultaneously", "Rapid task-switching, which is slower and more error-prone", "More efficient than single-tasking", "A form of spaced repetition"], 1),
-    q("Rapid switching between tasks tends to make each task:",
-      ["Faster and more accurate", "Slower and more error-prone", "Entirely unaffected", "Only ever improve"], 1),
-    q("Phone notifications are designed, in part, to:",
-      ["Reduce how often you check your phone", "Grab your attention as effectively as possible", "Help sustain deep focus", "Have no measurable effect on attention"], 1),
-    q("A student checking their phone every few minutes while studying is mostly:",
-      ["Multitasking with no real cost", "Repeatedly breaking and rebuilding focus, slowing real learning", "Practicing active recall", "Using the forgetting curve correctly"], 1),
-    q("The Pomodoro technique involves:",
-      ["One long uninterrupted session with no breaks", "Short focused sprints followed by short breaks", "A memory trick using acronyms", "A type of certificate"], 1),
-    q("Leaving your phone in another room while studying is an example of:",
-      ["Relying purely on willpower", "Designing your environment to remove a distraction before it competes for attention", "A memory trick", "A false-cause argument"], 1),
-    q("Compared to relying only on willpower in the moment, removing a distraction beforehand tends to:",
-      ["Work less reliably", "Work more reliably, since the temptation isn't there to resist", "Have exactly the same effect", "Only matter for short tasks"], 1),
-    q("A short break between focused work sprints mainly helps by:",
-      ["Wasting productive time", "Letting attention reset before the next sprint", "Ending the study session for the day", "Replacing the need for any focused work at all"], 1),
-    q("The core idea of building a 'focus habit' is to:",
-      ["Use raw willpower harder each time", "Set up a repeatable structure that makes focusing the easy default", "Multitask as much as possible", "Avoid difficult tasks"], 1),
-    q("The main reason sustained focus feels hard in a modern environment is that:",
-      ["Attention spans are permanently broken", "Much of that environment is actively built to interrupt and capture attention", "Focus has never been achievable", "It depends only on personality, not environment"], 1),
-]
-
-CHAPTER_10_1_QUESTIONS = [
-    q("Receiving feedback well mainly requires:",
-      ["Treating all feedback as a personal attack", "Separating feedback about your work from feedback about your worth as a person", "Rejecting any criticism immediately", "Agreeing with every piece of feedback automatically"], 1),
-    q("A student who hears 'this paragraph is confusing' and thinks 'I'm a bad writer forever' is:",
-      ["Correctly separating the work from their self-worth", "Collapsing feedback about the work into a judgment about themselves", "Using feedback effectively", "Demonstrating a growth mindset"], 1),
-    q("Treating feedback as information rather than an attack helps because it:",
-      ["Removes any usefulness from the feedback", "Makes it easier to actually use the feedback to improve", "Means you should ignore all feedback", "Only applies to feedback you already agree with"], 1),
-    q("Defensive reactions to feedback (excuses, immediate pushback) tend to:",
-      ["Help you absorb the feedback fully", "Make it harder to actually hear and use what's useful in the feedback", "Have no effect either way", "Only happen when the feedback is wrong"], 1),
-    q("The healthiest way to respond to critical feedback on a piece of work is to:",
-      ["Assume the person is attacking you personally", "Consider it as specific information about the work, separate from your value as a person", "Ignore it completely", "Argue immediately without listening"], 1),
-]
-
-CHAPTER_10_2_QUESTIONS = [
-    q("Specific feedback like 'the intro doesn't explain why this matters' is more useful than vague feedback like 'this is bad' because it:",
-      ["Is more insulting", "Tells the person exactly what to look at and improve", "Takes longer to say", "Avoids giving any direction at all"], 1),
-    q("Giving feedback that is both honest and respectful means:",
-      ["Avoiding honesty to spare feelings", "Being truthful about the work while being considerate of the person receiving it", "Being harsh to prove you're being honest", "Saying only positive things regardless of quality"], 1),
-    q("Vague praise like 'good job' is less useful as feedback mainly because it:",
-      ["Is always false", "Doesn't tell the person what specifically worked, so they can't repeat it intentionally", "Is too long", "Only applies to written work"], 1),
-    q("Feedback that focuses on the work itself, not the person's character, is more useful because it:",
-      ["Avoids giving any real information", "Keeps the feedback actionable instead of feeling like a personal judgment", "Means the feedback can't be specific", "Is always softer and less honest"], 1),
-    q("A well-given piece of feedback generally includes:",
-      ["A vague overall impression only", "A specific observation and what could be done differently", "Only criticism, with nothing that worked", "No actual detail, just a rating"], 1),
+    q('A student gets a disappointing grade and immediately asks a teacher "what\'s one thing I could improve?" This combines:',
+      ['Avoiding the problem and confirmation bias', 'Treating the mistake as data and actively seeking feedback', 'Multitasking and lateral reading', 'The forgetting curve and decomposition'], 1),
+    q('The healthiest response to a mistake, per this week, is to:',
+      ['Hide it', 'Study exactly where it went wrong and ask for feedback on how to improve', 'Blame the test', 'Avoid the subject afterward'], 1),
+    q('Both chapters this week treat setbacks as:',
+      ['Reasons to quit', 'Useful sources of information, not verdicts on ability', 'Unfair and unhelpful', 'Proof you should avoid challenges'], 1),
+    q('"Asking for feedback" after "learning from a mistake" forms a cycle of:',
+      ['Avoidance', 'Continuous improvement', 'Repetition without change', 'Confirmation bias'], 1),
+    q("This week's shared lesson is:",
+      ['Mistakes should be hidden and feedback avoided', 'Treat mistakes as data, then actively seek feedback to improve further', 'Only perfect work deserves feedback', 'Feedback is only useful from teachers'], 1),
 ]
 
 MODULE_10_EXAM_QUESTIONS = [
-    q("Receiving feedback well mainly requires:",
-      ["Treating all feedback as a personal attack", "Separating feedback about your work from feedback about your self-worth", "Dismissing any criticism automatically", "Agreeing with every comment without thinking"], 1),
-    q("A student who hears 'this paragraph is confusing' and concludes 'I'm a bad writer forever' is:",
-      ["Correctly separating work from self-worth", "Collapsing feedback on the work into a judgment about themselves", "Demonstrating a growth mindset", "Using feedback effectively"], 1),
-    q("Treating feedback as information rather than an attack makes it:",
-      ["Less useful", "Easier to actually act on and improve from", "Something to ignore entirely", "Only valid if you already agree with it"], 1),
-    q("A defensive reaction to feedback (excuses, instant pushback) tends to:",
-      ["Help you absorb it fully", "Make it harder to hear and use what's actually useful in it", "Have no real effect", "Only occur when feedback is incorrect"], 1),
-    q("Specific feedback like 'the intro doesn't explain why this matters' beats vague feedback like 'this is bad' because it:",
-      ["Is harsher", "Tells the person exactly what to look at and improve", "Avoids giving direction", "Takes less effort to say"], 1),
-    q("Giving feedback that is both honest and respectful means:",
-      ["Avoiding all criticism to spare feelings", "Being truthful about the work while considerate of the person", "Being harsh to prove honesty", "Only giving praise"], 1),
-    q("Vague praise like 'good job' with no detail is weak feedback mainly because it:",
-      ["Is always untrue", "Doesn't tell the person what specifically worked, so they can't repeat it on purpose", "Takes too long to say", "Only applies to group work"], 1),
-    q("Focusing feedback on the work rather than the person's character keeps it:",
-      ["Vague and unhelpful", "Actionable rather than feeling like a personal judgment", "Impossible to be specific about", "Always softer than it should be"], 1),
-    q("A well-given piece of feedback usually includes:",
-      ["Only an overall rating", "A specific observation and a concrete suggestion for what to do differently", "Only criticism, nothing that worked", "No detail at all"], 1),
-    q("The overall goal of this module is to help students:",
-      ["Avoid feedback entirely", "Use feedback -- given and received -- as a tool for improvement rather than a verdict on self-worth", "Only give feedback they're asked for", "Treat all feedback as equally valid regardless of specificity"], 1),
-]
-
-CHAPTER_11_1_QUESTIONS = [
-    q("A growth mindset is the belief that:",
-      ["Ability is fixed at birth and cannot change", "Ability can grow through effort, strategy, and practice", "Talent is the only thing that matters", "Mistakes should always be avoided, never learned from"], 1),
-    q("A fixed mindset tends to treat failure as:",
-      ["Useful information to learn from", "Proof that you simply aren't capable, full stop", "Irrelevant to ability", "A sign to try a different strategy"], 1),
-    q("A student with a growth mindset who fails a test is more likely to think:",
-      ["'I'm just bad at this subject, there's no point trying'", "'What specifically can I do differently next time?'", "'This proves I'll never improve'", "'Grades don't matter at all'"], 1),
-    q("Believing ability can grow with effort and strategy mainly changes:",
-      ["Nothing about how you respond to failure", "How you respond to setbacks -- as something to learn from rather than a permanent verdict", "Only how fast you read", "Whether you ever need to practice"], 1),
-    q("Mindset (growth vs. fixed) mainly affects:",
-      ["How talented you were born", "How you interpret and respond to failure and difficulty", "Your grades directly, with no other factor involved", "Nothing measurable"], 1),
-]
-
-CHAPTER_11_2_QUESTIONS = [
-    q("A personal retrospective after a mistake should identify:",
-      ["Only that something went wrong, with no further detail", "Specifically what happened, why it happened, and one concrete change for next time", "Whose fault it was, and nothing else", "Nothing -- it's better to move on immediately"], 1),
-    q("'I'll just try harder next time' is a weak retrospective conclusion because it:",
-      ["Is too specific", "Doesn't identify any specific, actionable change to actually make", "Guarantees improvement", "Uses the 5 Whys correctly"], 1),
-    q("Using a technique like the 5 Whys during a retrospective helps by:",
-      ["Stopping at the first surface-level reason", "Digging past the surface reason to find what actually caused the mistake", "Avoiding the need to identify a cause at all", "Making the problem feel bigger than it is"], 1),
-    q("The main point of running a retrospective on a mistake is to:",
-      ["Assign blame and stop there", "Turn a vague bad feeling into one specific, useful lesson for next time", "Prove the mistake didn't matter", "Avoid thinking about it again"], 1),
-    q("A good retrospective ends with:",
-      ["No real conclusion", "One concrete, specific change to try next time", "A list of excuses", "A decision to never attempt the task again"], 1),
+    q('Closing your phone (removing the option to switch tasks) directly supports which "push" driver?',
+      ['Variety', 'Frequency', 'Intensity', 'All of the above, since focus underlies each one'], 3),
+    q('Switching costs and the Push 5/Hold 3 checklist are connected because:',
+      ["They're unrelated", 'Reducing switching (closing tabs) is what makes sustained push/hold habits possible', 'Multitasking improves push drivers', 'Hold foundations require constant task-switching'], 1),
+    q('A student who multitasks constantly is most likely undermining which "hold" foundation?',
+      ['Sleep', 'Feel (visible progress), since constant switching slows real progress', 'Move', 'None of them'], 1),
+    q('The practical fix for both multitasking and weak focus habits is:',
+      ['More willpower alone', 'Structural changes: removing distractions and following a consistent checklist', 'Ignoring the problem', 'Working even longer hours'], 1),
+    q("This week's shared lesson is:",
+      ['Multitasking is an efficient use of time', 'Protect focus structurally and maintain it with a daily checklist', "Focus doesn't matter for learning", 'Only "push" drivers matter, not "hold"'], 1),
 ]
 
 MODULE_11_EXAM_QUESTIONS = [
-    q("A growth mindset is the belief that:",
-      ["Ability is fixed and cannot change", "Ability can grow through effort, strategy, and practice", "Only natural talent matters", "Mistakes should always be avoided entirely"], 1),
-    q("A fixed mindset tends to treat failure as:",
-      ["Useful information to act on", "Proof that you simply aren't capable", "A sign to try a new strategy", "Irrelevant to future performance"], 1),
-    q("A student with a growth mindset who fails a test is more likely to think:",
-      ["'I'll never be good at this'", "'What specifically can I change next time?'", "'Grades don't matter at all'", "'This proves I have no ability'"], 1),
-    q("Mindset (growth vs. fixed) mainly shapes:",
-      ["How much natural talent you were born with", "How you interpret and respond to failure and difficulty", "Nothing measurable about behavior", "Only your reading speed"], 1),
-    q("A personal retrospective after a mistake should identify:",
-      ["Only that something went wrong", "What happened, why it happened, and one concrete change for next time", "Whose fault it was and nothing more", "Nothing -- better to move on immediately"], 1),
-    q("'I'll just try harder next time' is a weak retrospective conclusion mainly because it:",
-      ["Is too specific to act on", "Isn't a specific, actionable change at all", "Is guaranteed to work", "Uses the 5 Whys correctly"], 1),
-    q("Using the 5 Whys during a retrospective helps by:",
-      ["Stopping at the first surface explanation", "Digging past the surface reason to find the actual cause", "Avoiding identifying any cause", "Making the mistake feel permanent"], 1),
-    q("The main point of a retrospective on a mistake is to:",
-      ["Assign blame and stop", "Turn a vague bad feeling into one specific, useful lesson", "Prove the mistake didn't matter", "Avoid ever thinking about it again"], 1),
-    q("A good retrospective should end with:",
-      ["No real conclusion", "One concrete, specific change to try next time", "A list of excuses", "A decision to quit the subject"], 1),
-    q("The overall link between mindset and retrospectives in this module is that:",
-      ["They're unrelated ideas", "A growth mindset makes it easier to run an honest retrospective instead of just feeling bad about a mistake", "Retrospectives only work with a fixed mindset", "Mindset has nothing to do with how you respond to failure"], 1),
-]
-
-CHAPTER_12_1_QUESTIONS = [
-    q("This course's techniques (spaced repetition, active recall, good questions, evidence-checking, focus habits, and more) work best when treated as:",
-      ["Separate, unrelated tricks to use one at a time", "One connected system that reinforces itself across how you learn", "Optional extras that don't need to work together", "Techniques to memorize but never actually use"], 1),
-    q("Reviewing the course's big ideas as a connected system, rather than isolated tricks, mainly helps because:",
-      ["Each idea works identically alone and together", "Many of them reinforce each other -- for example, active recall and spaced review work together, and the 5 Whys supports both problem-solving and retrospectives", "It makes the course harder for no benefit", "Systems thinking has nothing to do with learning"], 1),
-    q("Which pair of ideas from this course most directly reinforce each other?",
-      ["Chunking and false-cause reasoning", "Active recall and spaced repetition -- both rely on retrieving memory over time", "Strawman arguments and mnemonics", "Pomodoro sprints and the forgetting curve have no relationship"], 1),
-    q("The 5 Whys technique, introduced for asking better questions, also turned out to support:",
-      ["Only vocabulary memorization", "Both deeper problem-solving and honest retrospectives on mistakes", "Nothing outside the original module", "Only final exams"], 1),
-    q("Treating this course's ideas as one system rather than a checklist mainly means:",
-      ["Using exactly one technique and ignoring the rest", "Recognizing how the techniques combine and support each other in real studying and thinking", "Memorizing the module titles only", "Finishing the course without applying anything"], 1),
-]
-
-CHAPTER_12_2_QUESTIONS = [
-    q("Revisiting your personal learning plan from earlier in the course is useful because:",
-      ["A learning plan should never change once written", "You now know more techniques (memory tricks, focus habits, feedback use) that can make the plan sharper", "Plans are only useful once and should then be discarded", "Updating a plan means the first version was worthless"], 1),
-    q("A learner who writes a learning plan once and never revisits it is:",
-      ["Following the best practice taught in this course", "Missing the chance to improve the plan with everything learned since", "Guaranteed to succeed regardless", "Using active recall correctly"], 1),
-    q("'Becoming your own teacher' in this context mainly means:",
-      ["Never needing anyone else's feedback again", "Taking deliberate, ongoing control of how you learn, instead of learning by accident", "Teaching a formal class", "Memorizing every fact you encounter"], 1),
-    q("A capstone reflection on 3-4 techniques you'll actually keep using is valuable because it:",
-      ["Forces you to use every technique from the course at once", "Turns a long list of ideas into a short, realistic system you'll actually follow", "Replaces the need to ever check your own progress", "Is purely a formality with no real use"], 1),
-    q("Checking in a month later on whether your personal learning system is working is an example of:",
-      ["Cramming", "Applying a review/retrospective habit to your own learning system, not just to individual mistakes", "A lazy question", "The forgetting curve failing"], 1),
+    q('A disagreement goes better when each side:',
+      ['States its conclusion only', "States its reasoning and listens to understand the other's reasoning", 'Talks over the other person', 'Avoids the topic entirely'], 1),
+    q('"I think X" with no "because" is to explaining reasoning as "already drafting my reply" is to:',
+      ['Active listening', 'Failing to actively listen', 'Confirmation bias', 'The forgetting curve'], 1),
+    q("Restating someone's point accurately before responding combines:",
+      ['Explaining reasoning and active listening into one productive exchange', 'Avoidance and confirmation bias', 'Multitasking and decomposition', 'None of the above'], 0),
+    q('Two people who both explain their reasoning AND listen actively are most likely to:',
+      ['End the conversation faster, with no resolution', 'Find common ground or at least understand the real disagreement', 'Agree on everything immediately', 'Avoid each other afterward'], 1),
+    q("This week's shared lesson is:",
+      ['Winning the argument matters most', 'Clear reasoning plus real listening make disagreement productive', 'Avoid stating your reasoning', "Active listening is unnecessary if you're right"], 1),
 ]
 
 MODULE_12_EXAM_QUESTIONS = [
-    q("This course's techniques work best when treated as:",
-      ["Separate tricks used in isolation", "One connected system that reinforces itself", "Optional extras with no real connection", "Facts to memorize but never apply"], 1),
-    q("Which pair of ideas from the course most directly reinforce each other?",
-      ["Chunking and strawman arguments", "Active recall and spaced repetition, since both rely on retrieving memory over time", "Pomodoro sprints and false-cause reasoning", "Mnemonics and confirmation bias"], 1),
-    q("The 5 Whys technique, first introduced for asking better questions, also supports:",
-      ["Only vocabulary memorization", "Deeper problem-solving and honest retrospectives on mistakes", "Nothing beyond its original module", "Only the final exam"], 1),
-    q("Revisiting a personal learning plan written earlier in the course is useful because:",
-      ["Plans should never be changed once written", "New techniques learned since can make the plan sharper and more realistic", "Updating it proves the first version was worthless", "Plans are disposable after one use"], 1),
-    q("A learner who writes a learning plan once and never revisits it is:",
-      ["Following this course's best practice", "Missing the chance to improve it with everything learned since", "Guaranteed to succeed regardless", "Demonstrating active recall"], 1),
-    q("'Becoming your own teacher' mainly means:",
-      ["Never needing feedback from anyone again", "Taking deliberate, ongoing control of how you learn, instead of learning by accident", "Formally teaching a class to others", "Memorizing every fact you ever encounter"], 1),
-    q("Writing down 3-4 techniques you'll actually keep using, rather than all of them at once, is valuable because it:",
-      ["Forces equal use of every technique from the course", "Turns a long list of ideas into a short, realistic system you'll actually follow", "Removes the need to ever check progress again", "Is a pure formality with no function"], 1),
-    q("Checking in a month later on whether your personal learning system is working is itself an example of:",
-      ["Cramming", "Applying a review/retrospective habit to your own learning system", "A lazy question", "The forgetting curve failing you"], 1),
-    q("The overall purpose of this final module is to:",
-      ["Introduce a brand new, unrelated skill", "Help students connect everything learned into one system they'll keep using and revising", "Replace the need for the final exam", "Test memorization of module titles only"], 1),
-    q("The course as a whole is best summarized as teaching students to:",
-      ["Memorize more facts for school", "Take deliberate control of how they learn and think, rather than relying on cramming, guessing, or vague intentions", "Avoid ever making mistakes", "Finish schoolwork faster regardless of understanding"], 1),
+    q('Using the full course toolkit on a real decision, then writing your own one-page learning system, together represent:',
+      ['Two unrelated final tasks', 'Applying everything learned, then committing to keep using it', 'A review of Week 1 only', 'An optional, skippable exercise'], 1),
+    q('The toolkit (facts/assumptions, 5 Whys, bias-check, tradeoffs) applied to a real decision is an example of:',
+      ['Memorization', 'Transfer — using course tools on something that actually matters', 'Passive reading', 'Lateral reading only'], 1),
+    q('Writing your own one-page learning system is best understood as:',
+      ['A purely academic exercise with no real use', 'A practical metacognitive habit you can keep using in any future class', 'A one-time requirement with no lasting value', 'Irrelevant to real decisions'], 1),
+    q("This final week connects the course's practical toolkit with its:",
+      ['Video content only', 'Throughline: CLOSE, the 5 Laws, and Push 5/Hold 3', 'Assignment deadlines', 'Grading rubric'], 1),
+    q('The overall final lesson of the course is:',
+      ['Memorize as many facts as possible', 'Learn a transferable system for thinking and learning that works in any subject, grade 9 through college', "Focus only on this course's content", 'Avoid applying these tools outside class'], 1),
 ]
 
 FINAL_EXAM_QUESTIONS = [
-    q("Cramming the night before a test mostly produces:",
-      ["Long-term mastery", "Short-term memory that fades quickly", "Guaranteed understanding", "A permanent skill"], 1),
-    q("Active recall means:",
-      ["Re-reading notes repeatedly", "Testing yourself on material from memory", "Highlighting text", "Listening passively"], 1),
-    q("A lazy question is one that:",
-      ["Shows deep thought and effort", "Can be answered without real thinking", "Uses the 5 Whys", "Always takes a long time to ask"], 1),
-    q("The 5 Whys technique is used to:",
-      ["Memorize vocabulary", "Find the root cause behind a surface-level problem", "Grade assignments", "Format an essay"], 1),
-    q("A learning gap is:",
-      ["A school break", "The difference between what you know and what you need to know", "A grade", "A certificate requirement"], 1),
-    q("A good learning goal should be:",
-      ["Vague and open-ended", "Specific, time-bound, and realistic", "As big as possible with no plan", "Decided by someone else entirely"], 1),
-    q("Previewing a chapter by turning its headings into questions before reading it closely is called:",
-      ["Cramming", "Reading with a purpose", "A false cause", "Chunking"], 1),
-    q("Writing notes in your own words, instead of copying sentences, is better mainly because it:",
-      ["Takes less time", "Forces you to actually process and understand the idea", "Looks neater", "Is required by law"], 1),
-    q("The forgetting curve describes how:",
-      ["Memory improves automatically the longer you wait", "New information fades quickly unless it's reviewed", "Cramming is the most effective method", "Forgetting only happens to difficult subjects"], 1),
-    q("Chunking means:",
-      ["Memorizing one giant block at once", "Breaking a long list into smaller, grouped pieces", "A type of final exam", "Ignoring hard material"], 1),
-    q("A fact differs from an opinion mainly because a fact:",
-      ["Is always popular", "Can be checked and verified against evidence", "Can never be questioned", "Is the same as a strong opinion"], 1),
-    q("Before accepting a claim, a critical thinker should first ask:",
-      ["Who shared it first?", "What evidence actually supports it?", "How many people liked it?", "Is it short and catchy?"], 1),
-    q("Confirmation bias is the tendency to:",
-      ["Seek out evidence that challenges your beliefs", "Favor information that confirms what you already believe", "Never hold an opinion", "Always be objectively correct"], 1),
-    q("A strawman argument involves:",
-      ["Fairly restating an opponent's point", "Misrepresenting an argument to make it easier to attack", "Providing strong supporting evidence", "Asking a clarifying question"], 1),
-    q("Before solving a problem, the most important first step is to:",
-      ["Jump straight to a solution", "Define the actual problem precisely", "Avoid thinking about it", "Let someone else define it"], 1),
-    q("The define-plan-try-review cycle is best summarized as:",
-      ["Solve once and never check the result", "Define the problem, plan an approach, try it, then review and adjust", "Only plan, never act", "Review before defining anything"], 1),
-    q("What's commonly called 'multitasking' is usually, in reality:",
-      ["Full attention on two things at once", "Rapid task-switching, which is slower and more error-prone", "More efficient than single-tasking", "A form of spaced repetition"], 1),
-    q("The Pomodoro technique involves:",
-      ["One long uninterrupted session", "Short focused work sprints followed by short breaks", "A memory trick using acronyms", "A type of certificate"], 1),
-    q("Receiving feedback well mainly requires:",
-      ["Treating all feedback as a personal attack", "Separating feedback about your work from feedback about your self-worth", "Rejecting criticism automatically", "Agreeing with everything automatically"], 1),
-    q("Specific feedback beats vague feedback like 'this is bad' mainly because specific feedback:",
-      ["Is more insulting", "Tells the person exactly what to look at and improve", "Takes longer to give", "Avoids giving any direction"], 1),
-    q("A growth mindset is the belief that:",
-      ["Ability is fixed at birth", "Ability can grow through effort, strategy, and practice", "Only natural talent matters", "Mistakes should always be avoided"], 1),
-    q("A good retrospective on a mistake should end with:",
-      ["No real conclusion", "One concrete, specific change to try next time", "A list of excuses", "A decision to quit entirely"], 1),
-    q("This course's techniques work best when treated as:",
-      ["Separate, unrelated tricks", "One connected system that reinforces itself across how you learn", "Optional extras with no real connection", "Facts to memorize but never apply"], 1),
-    q("The overall point of this course is to teach students to:",
-      ["Memorize more facts", "Take deliberate control of how they learn and think, rather than relying on cramming or vague intentions", "Avoid asking questions in class", "Finish homework faster regardless of understanding"], 1),
+    q("What's the course's first Law about memory?",
+      ['Memorize as much as possible', 'Memory is the symptom, not the goal — fix how you process information', "Memory can't be improved", 'Rereading is the best method'], 1),
+    q('Which best demonstrates active recall?',
+      ['Rereading notes 5 times', 'Closing the book and writing what you remember, then checking', 'Highlighting key terms', 'Listening to a lecture passively'], 1),
+    q('The forgetting curve shows that most forgetting happens:',
+      ['Gradually over a month', 'Steeply within the first day', 'Only right before a test', 'Evenly across a year'], 1),
+    q('An unstated assumption hidden inside an argument is best addressed by:',
+      ['Ignoring it', "Naming it and checking whether it's actually true", 'Agreeing immediately', 'Avoiding the conversation'], 1),
+    q('The "5 Whys" technique is used to find:',
+      ['A quick excuse', 'The root cause of a problem', 'Someone to blame', 'A shortcut past the problem'], 1),
+    q('Confirmation bias causes people to:',
+      ['Forget everything equally', 'Notice and remember evidence that supports what they already believe', 'Always reason correctly', 'Avoid all evidence'], 1),
+    q('Correlation between two variables means:',
+      ['One definitely causes the other', 'They move together, without necessarily causing each other', 'They are unrelated', 'The data is invalid'], 1),
+    q('Per Ruth Chang, hard choices are hard because:',
+      ['We lack information', 'The options are genuinely comparable but not strictly better or worse', 'People overthink them', "There's always a hidden correct answer"], 1),
+    q('Treating a mistake as "data, not shame" means:',
+      ['Ignoring it', 'Using it as information about exactly what to fix', 'Hiding it from others', 'Repeating it on purpose'], 1),
+    q('The real cost of multitasking comes from:',
+      ['Doing two things perfectly at once', "The brain's switching cost between tasks", 'Using too much energy', 'Nothing measurable'], 1),
+    q('Explaining your reasoning (not just your conclusion) in a disagreement:',
+      ['Ends the conversation faster', 'Gives the other person something concrete to engage with', "Proves you're right", 'Is unnecessary'], 1),
+    q('The one-line throughline of the whole course is "Close it, Link it, Own it, Struggle, Encore." Plus:',
+      ['Study hard, study long', 'Push 5, Hold 3', 'Memorize everything', 'Avoid all mistakes'], 1),
 ]
 
 
@@ -776,430 +275,397 @@ def seed():
     db.flush()
 
     # ---- Module 1 ----
-    m1 = models.Module(course_id=course.id, week_number=1, title="How Learning Actually Works")
+    m1 = models.Module(course_id=course.id, week_number=1, title='What is "Learning How to Learn"?')
     db.add(m1)
     db.flush()
 
-    c1 = models.Chapter(module_id=m1.id, order_index=1, title="Why Cramming Doesn't Work",
-                         video_url="https://www.youtube.com/watch?v=O96fE1E-rf8",
-                         lesson_content="Cramming the night before a test can feel productive, but most of "
-                         "what you cram fades within days because your brain never has to retrieve it again. "
-                         "Spaced repetition -- reviewing material at increasing intervals over days or weeks -- "
-                         "works better because each review forces your brain to retrieve the information again, "
-                         "which is what actually strengthens memory.")
+    c1 = models.Chapter(module_id=m1.id, order_index=1,
+                         title='Why How You Learn Matters',
+                         video_url='https://www.youtube.com/watch?v=O96fE1E-rf8',
+                         lesson_content="Most students treat learning as memorizing facts for a test, then forgetting them a month later. Research on how memory actually works points the other way: what determines whether something sticks isn't how many times you see it, but how deeply you process it. Memory is a side effect of thinking, not a separate skill trained on its own — if you think hard about why something matters and how it connects to what you already know, you remember it as a byproduct, even without trying to memorize it directly. This is the first of the course's 5 Laws: memory is the symptom, not the goal — fix how you process information, not how hard you try to remember it. The rest of this course teaches specific processing habits (recall, linking, explaining, productive struggle, spaced repeating) that work precisely because they force deeper processing, not because they are memorization tricks.",
+                         visualize_description='Two funnels show the same new fact entering memory two different ways. The narrow Memorizing funnel leaks most of what goes in — by Friday, little is left. The wide Processing funnel connects the fact to what you already know, so most of it stays usable weeks later.',
+                         visualize_notes='It is the shape, not the time spent, that changes. Rereading and repeating keeps the funnel narrow; closing your notes and explaining the idea in your own words is what widens it.',
+                         visualize_svg="<svg viewBox='0 0 760 280' role='img' aria-label='Processing keeps new facts; memorizing lets them leak away' font-size='13'><defs><marker id='incoming-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker><marker id='leak-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-status-warning)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Processing keeps new facts; memorizing lets them leak away</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Two ways a new fact can travel through memory</text><text data-claude-text-id='incoming' x='380' y='74' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>a new fact arrives</text><g data-claude-anchor='incoming-split' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'><path d='M380 82L210 104' marker-end='url(#incoming-arrow)'/><path d='M380 82L550 104' marker-end='url(#incoming-arrow)'/></g><g data-claude-anchor='funnel-memorizing'><polygon points='124,108 296,108 226,230 194,230' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='memorizing-name' x='210' y='132' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Memorizing</text><text data-claude-text-id='memorizing-result' x='210' y='254' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>a thin trickle survives</text></g><g data-claude-anchor='leaks' stroke='var(--cds-chart-status-warning)' stroke-width='1.25'><path d='M154 160L110 185' marker-end='url(#leak-arrow)'/><path d='M266 160L310 185' marker-end='url(#leak-arrow)'/></g><text data-claude-text-id='leak-label' x='316' y='200' font-size='11.5' fill='var(--cds-text-secondary)'>forgotten by Friday</text><g data-claude-anchor='funnel-processing'><polygon points='464,108 636,108 620,230 480,230' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='processing-name' x='550' y='132' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Processing</text><text data-claude-text-id='processing-link' x='550' y='170' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>connects to other ideas</text><text data-claude-text-id='processing-result' x='550' y='254' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>most of it is still usable weeks later</text></g></svg>",
+                         real_life_text='Say you are studying for a biology quiz on cell structure. Instead of rereading your notes on the mitochondria five times (memorizing), close your notes and explain out loud why the mitochondria matters to the cell (processing). Use the same move anywhere you are trying to learn something new — including the chapters in this course: after you watch the video below, pause and explain what you just learned before moving on.')
     db.add(c1)
     db.flush()
-    c1.quiz = add_quiz(db, "chapter", CHAPTER_1_1_QUESTIONS, chapter_id=c1.id)
 
-    c2 = models.Chapter(module_id=m1.id, order_index=2, title="Active Recall vs Re-reading",
-                         video_url="https://www.youtube.com/watch?v=_X0mgOOSpLU",
-                         lesson_content="Re-reading your notes feels easy, and that ease can be mistaken for "
-                         "actually knowing the material. Active recall -- closing your notes and trying to "
-                         "write down or say everything you remember, then checking what you missed -- is a "
-                         "slower, harder-feeling process that produces much stronger memory, because it tests "
-                         "retrieval instead of just re-exposing you to the words.")
+    c2 = models.Chapter(module_id=m1.id, order_index=2,
+                         title='Fixed vs. Growth Mindset',
+                         video_url='https://www.youtube.com/watch?v=_X0mgOOSpLU',
+                         lesson_content="Psychologist Carol Dweck's research found that students hold one of two implicit beliefs about ability: a fixed mindset (intelligence is a fixed trait you either have or don't) or a growth mindset (ability grows through effort and the right strategies). Students with a growth mindset treat a wrong answer or a hard problem as information about where to put more effort; students with a fixed mindset treat it as evidence they're not a math person, and often disengage rather than risk confirming that fear. Mindset isn't a fixed personality trait — it's a belief, which means it is teachable and changeable with practice. The difference shows up in the words students use right after a setback: I'm bad at this closes the door, while I haven't found the right approach yet keeps it open and points at an action to take next. Dweck's follow-up studies found that even changing how adults praised students — rewarding the effort and the strategy instead of just the result — shifted them toward the growth pattern within weeks: mindset responds to how you talk about your own mistakes, not just to how talented you are. Every habit this course builds (trying before looking something up, treating a wrong answer as useful data, not a verdict) is a growth mindset put into practice, not just an attitude to adopt — which is exactly why the assignment below asks you to rewrite a real moment in your own words.",
+                         visualize_description='Two students hit the same hard problem. The fixed-mindset path treats the first wrong turn as a stop sign — the student decides this proves something about them and quits. The growth-mindset path hits the same wrong turn, asks what to adjust, and loops back to try again.',
+                         visualize_notes='Nothing about the problem changed between the two paths. The only difference is the sentence each student said to themselves right after the wrong turn — which is also the only thing the assignment below asks you to practice changing.',
+                         visualize_svg="<svg viewBox='0 0 760 330' role='img' aria-label='Growth mindset turns a wrong turn into the next step, not a stop sign' font-size='13'><defs><marker id='flow-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Growth mindset turns a wrong turn into the next step, not a stop sign</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Two students meet the same hard problem</text><g data-claude-anchor='start'><rect x='300' y='66' width='160' height='48' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='start-label' x='380' y='94' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Hard problem</text></g><g data-claude-anchor='connectors' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'><path d='M340 114L200 170' marker-end='url(#flow-arrow)'/><path d='M420 114L560 170' marker-end='url(#flow-arrow)'/></g><text data-claude-text-id='fixed-split-label' x='150' y='150' text-anchor='end' font-size='11.5' fill='var(--cds-text-secondary)'>fixed mindset</text><text data-claude-text-id='growth-split-label' x='610' y='150' text-anchor='start' font-size='11.5' fill='var(--cds-text-secondary)'>growth mindset</text><g data-claude-anchor='fixed-path'><rect x='110' y='170' width='160' height='48' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='fixed-name' x='190' y='198' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Fixed mindset</text><path d='M190 218L190 240' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25' marker-end='url(#flow-arrow)'/><rect x='90' y='240' width='200' height='44' rx='8' fill='none' stroke='var(--cds-chart-status-critical)' stroke-width='1.25'/><text data-claude-text-id='stop-text' x='190' y='266' text-anchor='middle' fill='var(--cds-text-primary)'>I am just not good at this</text><text data-claude-text-id='stop-note' x='190' y='300' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>stops here</text></g><g data-claude-anchor='growth-path'><rect x='490' y='170' width='160' height='48' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='growth-name' x='570' y='198' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Growth mindset</text><path d='M570 218L570 240' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25' marker-end='url(#flow-arrow)'/><rect x='470' y='240' width='200' height='44' rx='8' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><text data-claude-text-id='adjust-text' x='570' y='266' text-anchor='middle' fill='var(--cds-text-primary)'>What do I adjust?</text><text data-claude-text-id='adjust-note' x='570' y='300' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>keeps going</text></g><path d='M670 252C726 224 726 192 652 180' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25' marker-end='url(#flow-arrow)'/><text data-claude-text-id='loop-label' x='734' y='300' text-anchor='end' font-size='11.5' fill='var(--cds-text-secondary)'>try again</text></svg>",
+                         real_life_text='You get a quiz back with a low grade. A fixed mindset reads it as proof you are bad at the subject and makes you want to avoid it. A growth mindset reads it as a list of exactly which problems to practice next — the same grade, pointed at an action instead of a verdict.')
     db.add(c2)
     db.flush()
-    c2.quiz = add_quiz(db, "chapter", CHAPTER_1_2_QUESTIONS, chapter_id=c2.id)
 
-    a1 = models.Assignment(module_id=m1.id, title="Learning Experiment",
-                            description="Pick one subject you're currently studying. For 3 days in a row, "
-                            "instead of re-reading your notes, close them and write down everything you "
-                            "remember about the topic (active recall), then check what you missed. On day 4, "
-                            "write a half-page reflection: what did active recall reveal about gaps in your "
-                            "understanding that re-reading would have hidden?")
+    a1 = models.Assignment(module_id=m1.id, title='Mindset Reframe',
+                            description='Write 4-6 sentences about a recent moment you thought "I\'m just not good at this." Rewrite the same moment in growth-mindset language, naming exactly what you\'d try differently next time.')
     db.add(a1)
     db.flush()
     add_quiz(db, "module", MODULE_1_EXAM_QUESTIONS, module_id=m1.id, max_retakes=2)
 
     # ---- Module 2 ----
-    m2 = models.Module(course_id=course.id, week_number=2, title="Asking Better Questions")
+    m2 = models.Module(course_id=course.id, week_number=2, title='How memory actually works')
     db.add(m2)
     db.flush()
 
-    c3 = models.Chapter(module_id=m2.id, order_index=1, title="Good Questions vs Lazy Questions",
-                         video_url="https://www.youtube.com/watch?v=yOgAbKJGrTA",
-                         lesson_content="A lazy question can be answered without any real thinking -- 'what's "
-                         "the answer?' or a yes/no with no follow-up. A good question is specific and shows the "
-                         "asker already tried to think it through: 'Why does this method work better than that "
-                         "one in this specific case?' Turning a lazy question into a good one is usually just a "
-                         "matter of asking why or how, instead of what.")
+    c3 = models.Chapter(module_id=m2.id, order_index=1,
+                         title='Short vs. Long-Term Memory',
+                         video_url='https://www.youtube.com/watch?v=yOgAbKJGrTA',
+                         lesson_content="The classic model of memory splits it into three stores: a brief sensory buffer, a short-term (working) memory that holds a handful of items for seconds, and long-term memory, which is effectively unlimited but requires the right kind of processing to get information into it. Short-term memory is what holds a phone number for ten seconds; long-term memory is what lets you recite a childhood poem twenty years later. The move from one to the other isn't automatic or based on time spent — it depends on what you do with the information while it's still in short-term memory, which is exactly what the next chapter is about.\n\nWorking memory also has a narrow capacity, often described as holding only a handful of items at once, which is why trying to juggle five new facts in your head while reading a sixth almost always pushes one of the first five back out before it ever reaches long-term storage. That capacity limit is not a flaw to fight through by concentrating harder; it is a reason to write things down, chunk related facts together, or fully process one idea before moving to the next, so short-term memory has room to do its job.",
+                         visualize_description='A new fact moves through three stores. It enters sensory input, then short-term memory, which holds only a handful of items for a few seconds. Most of what lands there is simply forgotten. Only what gets processed crosses the gap into long-term memory, where it can last for years.',
+                         visualize_notes='The size of the gap between short-term and long-term memory is the whole point of this chapter — almost nothing crosses it automatically, no matter how many times you have seen the information.',
+                         visualize_svg="<svg viewBox='0 0 760 260' role='img' aria-label='Only processed information crosses from short-term into long-term memory' font-size='13'><defs><marker id='mem-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Only processed information crosses from short-term into long-term memory</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>What a new fact passes through before it sticks</text><g data-claude-anchor='connectors' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'><path d='M170 100L250 100' marker-end='url(#mem-arrow)'/><path d='M440 100L566 100' marker-end='url(#mem-arrow)'/><path d='M345 130L345 185' marker-end='url(#mem-arrow)'/></g><text data-claude-text-id='processed-label' x='503' y='86' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>only if processed</text><text data-claude-text-id='lost-label' x='365' y='160' font-size='11.5' fill='var(--cds-text-secondary)'>most of it</text><g data-claude-anchor='sensory-box'><rect x='40' y='70' width='130' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='sensory-name' x='105' y='104' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Sensory input</text></g><g data-claude-anchor='shortterm-box'><rect x='250' y='70' width='190' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='shortterm-name' x='345' y='94' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Short-term memory</text><text data-claude-text-id='shortterm-sub' x='345' y='114' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>seconds, a few items</text></g><g data-claude-anchor='longterm-box'><rect x='566' y='70' width='170' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='longterm-name' x='651' y='94' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Long-term memory</text><text data-claude-text-id='longterm-sub' x='651' y='114' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>years, nearly unlimited</text></g><g data-claude-anchor='lost-branch'><rect x='265' y='185' width='160' height='40' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='forgotten-name' x='345' y='209' text-anchor='middle' fill='var(--cds-text-primary)'>forgotten</text></g></svg>",
+                         real_life_text='Cramming vocabulary the night before a foreign-language quiz keeps it in short-term memory only — it is gone by the following week. Using the same words in a real conversation a few times is what pushes them into long-term memory, which is also why rereading a chapter never beats actually working its problems.')
     db.add(c3)
     db.flush()
-    c3.quiz = add_quiz(db, "chapter", CHAPTER_2_1_QUESTIONS, chapter_id=c3.id)
 
-    c4 = models.Chapter(module_id=m2.id, order_index=2, title="The 5 Whys Technique",
-                         video_url="https://www.youtube.com/watch?v=TjPFZaMe2yw",
-                         lesson_content="The 5 Whys technique finds the root cause of a problem by asking "
-                         "'why' repeatedly -- about 5 times, as a rough guide. Example: 'I failed the test.' "
-                         "Why? 'I didn't study enough.' Why? 'I ran out of time.' Why? 'I was managing time "
-                         "poorly that week.' Why? 'I didn't have a study schedule.' Why? 'I never built one.' "
-                         "The root cause -- no study schedule -- is very different from the first answer.")
+    c4 = models.Chapter(module_id=m2.id, order_index=2,
+                         title='Active Recall',
+                         video_url='https://www.youtube.com/watch?v=TjPFZaMe2yw',
+                         lesson_content="Rereading notes feels productive because the material starts to feel familiar — but familiarity isn't the same as being able to retrieve it later, and that feeling is a famously unreliable guide to what you've actually learned. In a landmark study, students either reread a passage four times or read it once and then tried to recall it from memory with the book closed. A week later, the group that practiced recall remembered dramatically more, despite spending less total time studying. This is the C in CLOSE: close the book and try to produce the answer from memory before checking it — the struggle of retrieving it is what builds the memory, not the act of seeing the answer again. The two groups in that study did not just remember different amounts — the rereading group also judged their own learning less accurately, walking out of the session confident they knew the material well, right before scoring worse on it a week later. That mismatch is the trap: the more comfortable material feels, the less likely you are to notice that you cannot actually produce it from memory yet. Active recall works partly because it removes that false comfort early, while there is still time to fix the gaps it exposes, instead of discovering them for the first time during an exam.",
+                         visualize_description='Trying to produce the answer from memory, with the book closed, turns up a clear gap when compared against the full notes — here, a second example that never came to mind. That gap, not the whole chapter, is what the remaining study time should go toward.',
+                         visualize_notes='The gap only shows up because the attempt happened with the book closed first. Comparing the two side by side after rereading, instead of recalling first, hides exactly the information you need most.',
+                         visualize_svg="<svg viewBox='0 0 760 270' role='img' aria-label='Active recall finds the exact gap rereading hides' font-size='13'><defs><marker id='recall-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Active recall finds the exact gap rereading hides</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>What closing the book exposes</text><g data-claude-anchor='connectors' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'><path d='M300 110L460 110' marker-end='url(#recall-arrow)'/><path d='M260 150L320 198' marker-end='url(#recall-arrow)'/><path d='M500 150L440 198' marker-end='url(#recall-arrow)'/></g><text data-claude-text-id='compare-label' x='380' y='100' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>compare</text><text data-claude-text-id='gap-label' x='380' y='182' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>the gap</text><g data-claude-anchor='attempt-box'><rect x='40' y='70' width='260' height='80' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='attempt-name' x='170' y='92' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Try it from memory</text><text data-claude-text-id='attempt-line1' x='56' y='108' font-size='11.5' fill='var(--cds-text-secondary)'>remembers: definition</text><text data-claude-text-id='attempt-line2' x='56' y='124' font-size='11.5' fill='var(--cds-text-secondary)'>remembers: one example</text><text data-claude-text-id='attempt-gap' x='56' y='140' font-size='11.5' fill='var(--cds-chart-status-critical)'>blank: the second example</text></g><g data-claude-anchor='notes-box'><rect x='460' y='70' width='260' height='80' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='notes-name' x='590' y='92' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Full notes</text><text data-claude-text-id='notes-line1' x='476' y='108' font-size='11.5' fill='var(--cds-text-secondary)'>definition</text><text data-claude-text-id='notes-line2' x='476' y='124' font-size='11.5' fill='var(--cds-text-secondary)'>first example</text><text data-claude-text-id='notes-line3' x='476' y='140' font-size='11.5' fill='var(--cds-text-secondary)'>second example</text></g><g data-claude-anchor='fix-box'><rect x='250' y='198' width='260' height='44' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25'/><text data-claude-text-id='fix-name' x='380' y='224' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Fix: restudy only the gap</text></g></svg>",
+                         real_life_text='Before a Literature class discussion, close the book and summarize the chapter from memory first, then open it only to check what you actually got right. The same move works on a Physics problem set: work it on a blank page before you look at the worked solution, since that is where the real gap shows up.')
     db.add(c4)
     db.flush()
-    c4.quiz = add_quiz(db, "chapter", CHAPTER_2_2_QUESTIONS, chapter_id=c4.id)
 
-    a2 = models.Assignment(module_id=m2.id, title="Root Cause Finder",
-                            description="Pick a real problem in your own life, school, or community (for "
-                            "example: 'I'm always late to class'). Apply the 5 Whys technique in writing, "
-                            "asking why at least 5 times until you reach a root cause. Write one sentence on "
-                            "how the root cause differs from your first assumption.")
+    a2 = models.Assignment(module_id=m2.id, title='Active Recall Drill',
+                            description='Pick any topic from this week. Close your notes and write down everything you remember for 5 minutes. Then open your notes and circle only what you missed -- spend your remaining study time only on the circled gaps.')
     db.add(a2)
     db.flush()
     add_quiz(db, "module", MODULE_2_EXAM_QUESTIONS, module_id=m2.id, max_retakes=2)
 
     # ---- Module 3 ----
-    m3 = models.Module(course_id=course.id, week_number=3, title="Building a Personal Learning Plan")
+    m3 = models.Module(course_id=course.id, week_number=3, title='Making it stick')
     db.add(m3)
     db.flush()
 
-    c5 = models.Chapter(module_id=m3.id, order_index=1, title="Finding Your Learning Gaps",
-                         video_url="https://www.youtube.com/watch?v=eVajQPuRmk8",
-                         lesson_content="A learning gap is the difference between what you know now and what "
-                         "you need to know. Find gaps by testing yourself honestly, noticing which topics make "
-                         "you hesitate, and asking: 'Could I teach this to someone else right now?' If not, "
-                         "that's a gap worth naming.")
+    c5 = models.Chapter(module_id=m3.id, order_index=1,
+                         title='The Forgetting Curve',
+                         video_url='https://www.youtube.com/watch?v=eVajQPuRmk8',
+                         lesson_content="In 1885, Hermann Ebbinghaus ran an experiment on himself: he memorized lists of nonsense syllables and tested his own recall at increasing intervals afterward. He found that forgetting isn't steady — it's steep at first (you lose most of it within a day) and then levels off. Over a century later, a large analysis of spacing studies confirmed the practical fix: if you review material right as you're about to forget it, instead of cramming it all at once, you retain far more per minute spent studying. This is the E in CLOSE — Encore — and the reason this course asks you to revisit material on a schedule (day 1, 3, 7, 14) instead of only once. Ebbinghaus deliberately used nonsense syllables rather than real words so that nothing he already knew could help him remember them — whatever curve he found would reflect forgetting itself, not familiarity with the material. That same curve shows up with real material too, just slower, which is why a chapter you understood well in week 2 can still feel half-gone by week 9 if it was never revisited. The fix is not studying longer in one sitting; a 2006 synthesis of dozens of spacing studies found that spreading the same total study time across several sessions beat a single long session on nearly every measure of later recall, which is the entire justification for running the same material past you more than once instead of only reviewing right before a test.",
+                         visualize_description='Without review, memory drops steeply within the first day and keeps fading. Reviewing at day 1, 3, 7, and 14 — each time right before the material would otherwise fade — resets it a bit higher every time, so the two curves pull apart over two weeks.',
+                         visualize_notes='The two curves start identically. Nothing separates them except whether a short review happened at day 1, 3, 7, and 14 — the total amount of material was the same either way.',
+                         visualize_svg="<svg viewBox='0 0 760 270' role='img' aria-label='Reviewing right before you forget beats cramming once' font-size='13'><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Reviewing right before you forget beats cramming once</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Two ways to spend the same total study time</text><g data-claude-anchor='axis' stroke='var(--cds-chart-grid)' stroke-width='1.25'><line x1='80' y1='220' x2='700' y2='220'/></g><text data-claude-text-id='day0' x='90' y='238' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>Day 0</text><text data-claude-text-id='day1' x='220' y='238' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>Day 1</text><text data-claude-text-id='day3' x='360' y='238' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>Day 3</text><text data-claude-text-id='day7' x='500' y='238' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>Day 7</text><text data-claude-text-id='day14' x='650' y='238' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>Day 14</text><path data-claude-anchor='curve-no-review' d='M90 80C140 140 180 170 220 180C260 185 320 192 360 195C400 198 460 202 500 204C540 206 600 207 650 208' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.5'/><path data-claude-anchor='curve-spaced-review' d='M90 80C140 140 180 170 220 180C260 170 320 150 360 145C400 142 460 138 500 135C540 132 600 128 650 125' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2'/><g data-claude-anchor='review-points' fill='var(--cds-chart-categorical-1)'><circle cx='220' cy='180' r='4'/><circle cx='360' cy='145' r='4'/><circle cx='500' cy='135' r='4'/><circle cx='650' cy='125' r='4'/></g><text data-claude-text-id='reviewed-label' x='420' y='100' text-anchor='middle' font-size='11.5' font-weight='600' fill='var(--cds-chart-categorical-1)'>reviewed on day 1, 3, 7, 14</text><text data-claude-text-id='remembered-label' x='700' y='108' text-anchor='end' font-size='11.5' font-weight='600' fill='var(--cds-chart-categorical-1)'>remembered</text><text data-claude-text-id='forgotten-label' x='700' y='205' text-anchor='end' font-size='11.5' fill='var(--cds-text-secondary)'>forgotten</text></svg>",
+                         real_life_text='In any class with a cumulative final exam, a topic you understood well in week 2 can feel half-gone by week 9 if you never looked at it again — reviewing it briefly on day 1, 3, 7, and 14 instead keeps it from fading in the first place.')
     db.add(c5)
     db.flush()
-    c5.quiz = add_quiz(db, "chapter", CHAPTER_3_1_QUESTIONS, chapter_id=c5.id)
 
-    c6 = models.Chapter(module_id=m3.id, order_index=2, title="Setting a Learning Goal You'll Actually Keep",
-                         lesson_content="A good learning goal is specific (what exactly), time-bound (by when), "
-                         "and realistic for the time you actually have. 'Get better at math' is vague and can't "
-                         "be checked. 'Practice 10 algebra problems a day for 2 weeks' is specific, trackable, "
-                         "and realistic.")
+    c6 = models.Chapter(module_id=m3.id, order_index=2,
+                         title='The Daily Review Habit',
+                         video_url=None,
+                         lesson_content="Text lesson (CLOSE's Encore and the forgetting curve, put into practice) — a 30-minute daily routine: Attend (2 min, remove distractions, set one question), Learn (10 min, one small chunk, no highlighting), Recall (5 min, close everything and write what you remember), Integrate (5 min, link it to two things you already know), Explain (5 min, say it aloud as if teaching someone), Fix (3 min, check notes and rework only the gaps) — plus a weekly check-in: was there a clear goal most days? Was it hard but doable? Was it varied? Did you sleep and move enough? No video; this is a worksheet/habit chapter, and practicing the routine itself is the lesson. Each of the six steps exists to force a different kind of processing rather than to fill time: Attend keeps you from starting half-distracted with no target; Learn caps the new material at one digestible chunk instead of an overwhelming stack of pages; Recall is the same close-the-book retrieval practice from the active recall chapter, just run daily instead of once; Integrate and Explain are where new material gets linked to what you already know and tested by trying to teach it, which is usually where you discover you understood something less than you thought; and Fix is deliberately the shortest step, because by then you should only be reworking a small, specific gap, not restudying everything. The weekly check-in exists because the routine itself can quietly erode — skipping Attend, rushing Recall, or dropping Explain when you are tired are all small failures that do not look like failures day to day, and the four questions are a way to catch that before a whole week is wasted on a routine that only looks like studying.",
+                         visualize_description='The 30 minutes run as six steps in a fixed order, each with its own short time box: Attend, Learn, Recall, Integrate, Explain, then Fix. The last step is the shortest on purpose — by then there should only be a small, specific gap left to rework.',
+                         visualize_notes='The order matters as much as the steps themselves. Recall has to come before Fix, not after, or there is nothing yet to show you which gaps are worth fixing.',
+                         visualize_svg="<svg viewBox='0 0 760 195' role='img' aria-label='Six short steps, each forcing a different kind of processing' font-size='13'><defs><marker id='routine-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='5' markerHeight='5' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Six short steps, each forcing a different kind of processing</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>The 30-minute daily routine</text><g data-claude-anchor='connectors' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'><path d='M124 104L144 104' marker-end='url(#routine-arrow)'/><path d='M244 104L264 104' marker-end='url(#routine-arrow)'/><path d='M364 104L384 104' marker-end='url(#routine-arrow)'/><path d='M484 104L504 104' marker-end='url(#routine-arrow)'/><path d='M604 104L624 104' marker-end='url(#routine-arrow)'/></g><g data-claude-anchor='step-attend'><rect x='24' y='80' width='100' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='attend-name' x='74' y='104' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Attend</text><text data-claude-text-id='attend-time' x='74' y='122' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>2 min</text></g><g data-claude-anchor='step-learn'><rect x='144' y='80' width='100' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='learn-name' x='194' y='104' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Learn</text><text data-claude-text-id='learn-time' x='194' y='122' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>10 min</text></g><g data-claude-anchor='step-recall'><rect x='264' y='80' width='100' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='recall-name' x='314' y='104' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Recall</text><text data-claude-text-id='recall-time' x='314' y='122' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>5 min</text></g><g data-claude-anchor='step-integrate'><rect x='384' y='80' width='100' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='integrate-name' x='434' y='104' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Integrate</text><text data-claude-text-id='integrate-time' x='434' y='122' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>5 min</text></g><g data-claude-anchor='step-explain'><rect x='504' y='80' width='100' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='explain-name' x='554' y='104' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Explain</text><text data-claude-text-id='explain-time' x='554' y='122' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>5 min</text></g><g data-claude-anchor='step-fix'><rect x='624' y='80' width='100' height='60' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25'/><text data-claude-text-id='fix-name' x='674' y='104' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Fix</text><text data-claude-text-id='fix-time' x='674' y='122' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>3 min</text></g><text data-claude-text-id='total-label' x='380' y='168' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>30 minutes total, run every day</text></svg>",
+                         real_life_text='This routine is not subject-specific — run the same six steps on top of a 9th-grade Biology unit or a college seminar reading, and it does the same job either way.')
     db.add(c6)
     db.flush()
-    c6.quiz = add_quiz(db, "chapter", CHAPTER_3_2_QUESTIONS, chapter_id=c6.id)
 
-    a3 = models.Assignment(module_id=m3.id, title="My Learning Plan",
-                            description="Write your own 4-week personal learning plan. Pick one subject or "
-                            "skill, state your current learning gap in one sentence, then write a specific, "
-                            "time-bound, realistic goal (like the example above) and one way you'll check each "
-                            "week whether you're on track.")
+    a3 = models.Assignment(module_id=m3.id, title='3-Day Review Routine',
+                            description='Run the 30-minute daily routine (Attend, Learn, Recall, Integrate, Explain, Fix) for 3 days on any subject, then answer the weekly check-in questions in writing.')
     db.add(a3)
     db.flush()
     add_quiz(db, "module", MODULE_3_EXAM_QUESTIONS, module_id=m3.id, max_retakes=2)
 
     # ---- Module 4 ----
-    m4 = models.Module(course_id=course.id, week_number=4, title="Reading & Note-Taking That Actually Works")
+    m4 = models.Module(course_id=course.id, week_number=4, title='What is critical thinking?')
     db.add(m4)
     db.flush()
 
-    c7 = models.Chapter(module_id=m4.id, order_index=1, title="Reading With a Purpose",
-                         lesson_content="Reading a chapter start to finish with nothing specific in mind gives your "
-                         "brain very little to hold onto. Previewing first -- skimming the headings and turning each "
-                         "one into a question you want answered -- gives the reading a job to do. 'The Causes of "
-                         "World War I' becomes 'What actually caused it, and which cause mattered most?' Reading to "
-                         "answer a question you asked yourself is far more active than reading just to get to the "
-                         "end of the page.")
+    c7 = models.Chapter(module_id=m4.id, order_index=1,
+                         title='Facts, Opinions, Assumptions',
+                         video_url=None,
+                         lesson_content="A fact is a claim that can be checked against evidence (Addis Ababa is the capital of Ethiopia). An opinion is a judgment that can reasonably differ between people (Addis Ababa is a great place to live). An assumption is something taken for granted without being stated or checked — and assumptions are the most dangerous of the three, because they hide inside arguments that otherwise sound entirely factual. Most disagreements that feel like disagreements over facts are really disagreements over an unstated assumption underneath them. Asking what is this argument assuming that it hasn't said out loud? is the single most useful habit in this chapter. The three are easy to tell apart in isolation but get tangled together in real arguments, which is exactly where the skill matters. Take the claim traffic in Addis Ababa has gotten worse, so the city needs more roads: the first half is a checkable fact, but the second half quietly assumes that more roads reduce traffic rather than attract more cars to fill them — an assumption the sentence never states or defends. Spotting that gap does not require knowing whether more roads actually help; it only requires noticing that the argument needs that assumption to be true, and that nobody has shown it is. That is why this habit transfers so directly across an entire course: every essay, lab report, and persuasive video you evaluate is making some set of unstated assumptions, and finding them is usually faster than arguing about the facts everyone already agrees on.",
+                         visualize_description='Facts sit at the wide base — checkable against evidence. Opinions sit in the middle — reasonable people can differ. Assumptions sit at the narrow top, unstated and unchecked, which is exactly where most arguments quietly collapse.',
+                         visualize_notes='The top layer is the smallest but the most load-bearing — an argument can get its facts right and still fail entirely on one unexamined assumption at the top.',
+                         visualize_svg="<svg viewBox='0 0 760 280' role='img' aria-label='Assumptions hide at the top, under an argument that sounds factual' font-size='13'><defs><marker id='pyr-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='5' markerHeight='5' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Assumptions hide at the top, under an argument that sounds factual</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>The layer most arguments collapse on</text><g data-claude-anchor='facts-layer'><rect x='80' y='190' width='600' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='facts-name' x='380' y='214' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Facts</text><text data-claude-text-id='facts-desc' x='380' y='234' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>checkable against evidence</text></g><g data-claude-anchor='opinions-layer'><rect x='180' y='130' width='400' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='opinions-name' x='380' y='154' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Opinions</text><text data-claude-text-id='opinions-desc' x='380' y='174' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>can reasonably differ</text></g><g data-claude-anchor='assumptions-layer'><rect x='270' y='70' width='220' height='60' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.5'/><text data-claude-text-id='assumptions-name' x='380' y='94' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Assumptions</text><text data-claude-text-id='assumptions-desc' x='380' y='114' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>unstated and unchecked</text></g><path d='M518 100L494 100' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25' marker-end='url(#pyr-arrow)'/><text data-claude-text-id='callout-label' x='524' y='104' font-size='11.5' fill='var(--cds-text-secondary)'>most arguments collapse here</text></svg>",
+                         real_life_text='In a Social Studies essay arguing for a policy, find the one unstated assumption the whole argument leans on — usually something like more of X automatically fixes Y — and ask whether anyone has actually shown that to be true.')
     db.add(c7)
     db.flush()
-    c7.quiz = add_quiz(db, "chapter", CHAPTER_4_1_QUESTIONS, chapter_id=c7.id)
 
-    c8 = models.Chapter(module_id=m4.id, order_index=2, title="Notes You'll Actually Use Later",
-                         video_url="https://www.youtube.com/watch?v=VlKfihm2MN4",
-                         lesson_content="Copying sentences word-for-word into a notebook feels productive but skips "
-                         "the step that actually builds understanding: processing the idea in your own words. Good "
-                         "notes are organized around the questions you asked before reading, written in language "
-                         "you'd actually use, and end with a short summary that forces you to say what mattered "
-                         "most. Reviewing and rewriting those notes shortly after taking them is itself a form of "
-                         "active recall and spaced review while the material is still fresh.")
+    c8 = models.Chapter(module_id=m4.id, order_index=2,
+                         title='Spotting a Weak Argument',
+                         video_url='https://www.youtube.com/watch?v=VlKfihm2MN4',
+                         lesson_content="A weak argument usually fails in one of a few predictable ways: it attacks the person instead of the claim (ad hominem), it assumes the very conclusion it's trying to prove (circular reasoning), it offers only two options when more exist (false dilemma), or it generalizes from one example to everyone (hasty generalization). Spotting these patterns doesn't require memorizing Latin names — it requires the habit of asking: does the evidence given actually support this specific conclusion, or just something that sounds similar to it? These four patterns show up constantly because they are persuasive even when they are wrong — attacking the person feels like winning without doing the work of engaging the claim, a false dilemma makes a complicated choice feel simple, and a single vivid example is far more memorable than a boring pile of representative data, which is exactly why hasty generalizations spread so easily. None of these patterns is always obvious on its own; a confident tone, a long paragraph, or a pile of statistics can make a weak argument feel strong at a glance. The one test that works regardless of how an argument is dressed up is the question above: find the specific conclusion being claimed, find the evidence actually offered, and check whether that evidence, on its own, would convince a stranger who did not already agree with the conclusion.",
+                         visualize_description='Every claim runs through one test: does the evidence actually fit this exact claim? If yes, the argument is solid. If no, it is weak — and naming which pattern it is (ad hominem, circular reasoning, false dilemma, hasty generalization) is the next step.',
+                         visualize_notes='The test does not ask whether the conclusion is true or whether you agree with it — only whether the evidence given actually supports it. An argument can reach a true conclusion by weak reasoning, and that is still worth catching.',
+                         visualize_svg="<svg viewBox='0 0 760 326' role='img' aria-label='A weak argument is evidence that does not support its specific conclusion' font-size='13'><defs><marker id='arg-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>A weak argument is evidence that does not support its specific conclusion</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>The one test that works on any argument</text><g data-claude-anchor='connectors' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'><path d='M380 114L380 130' marker-end='url(#arg-arrow)'/><path d='M500 180L530 180' marker-end='url(#arg-arrow)'/><path d='M380 230L380 250' marker-end='url(#arg-arrow)'/></g><text data-claude-text-id='yes-label' x='515' y='168' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>yes</text><text data-claude-text-id='no-label' x='392' y='244' font-size='11.5' fill='var(--cds-text-secondary)'>no</text><g data-claude-anchor='claim-box'><rect x='280' y='66' width='200' height='48' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='claim-name' x='380' y='94' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Claim</text></g><g data-claude-anchor='decision-diamond'><polygon points='380,130 500,180 380,230 260,180' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='diamond-line1' x='380' y='172' text-anchor='middle' fill='var(--cds-text-primary)'>Does the evidence</text><text data-claude-text-id='diamond-line2' x='380' y='190' text-anchor='middle' fill='var(--cds-text-primary)'>fit this exact claim?</text></g><g data-claude-anchor='yes-box'><rect x='530' y='156' width='140' height='48' rx='8' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><text data-claude-text-id='yes-name' x='600' y='184' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Solid argument</text></g><g data-claude-anchor='no-box'><rect x='230' y='250' width='300' height='48' rx='8' fill='none' stroke='var(--cds-chart-status-critical)' stroke-width='1.25'/><text data-claude-text-id='no-name' x='380' y='278' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Weak argument — name the pattern</text></g></svg>",
+                         real_life_text='In a Debate round or an English persuasive essay, when you hear an argument that feels convincing, pause and ask whether the evidence given actually supports that exact conclusion — naming the specific pattern (ad hominem, circular reasoning, false dilemma, hasty generalization) is a skill your teacher can grade directly.')
     db.add(c8)
     db.flush()
-    c8.quiz = add_quiz(db, "chapter", CHAPTER_4_2_QUESTIONS, chapter_id=c8.id)
 
-    a4 = models.Assignment(module_id=m4.id, title="My Note System",
-                            description="Pick a chapter or lesson from any subject. Before reading, write 3 "
-                            "questions you want it to answer. Read it, then take notes in your own words organized "
-                            "under those 3 questions -- not copied sentences. Finish with a 2-sentence summary of "
-                            "what mattered most.")
+    a4 = models.Assignment(module_id=m4.id, title='Spot the Weak Argument',
+                            description='Find 3 real examples (an ad, a social media post, a debate clip) of a weak argument. For each, name the pattern (ad hominem, circular reasoning, false dilemma, hasty generalization) and rewrite it as a stronger argument.')
     db.add(a4)
     db.flush()
     add_quiz(db, "module", MODULE_4_EXAM_QUESTIONS, module_id=m4.id, max_retakes=2)
 
     # ---- Module 5 ----
-    m5 = models.Module(course_id=course.id, week_number=5, title="Remembering What You Learn")
+    m5 = models.Module(course_id=course.id, week_number=5, title='Asking better questions')
     db.add(m5)
     db.flush()
 
-    c9 = models.Chapter(module_id=m5.id, order_index=1, title="Why We Forget",
-                         lesson_content="The forgetting curve describes how quickly new information fades once "
-                         "you've learned it, unless you review it again. The fastest fading happens soon after you "
-                         "first learn something -- which is exactly when a review resets the curve and slows the "
-                         "next fade. This is the same idea behind spaced repetition from Week 1, seen from the "
-                         "other direction: review isn't optional extra effort, it's what fights the natural rate "
-                         "at which your brain lets go of information it hasn't needed again yet.")
+    c9 = models.Chapter(module_id=m5.id, order_index=1,
+                         title='The 5 Whys Technique',
+                         video_url=None,
+                         lesson_content="The 5 Whys was developed inside Toyota's production system as a way to find the real cause of a problem instead of stopping at the first explanation. The method is simple: when something goes wrong, ask why? and keep asking why? about each answer — typically five times — until you reach a root cause rather than a symptom (The car won't start. Why? The battery is dead. Why? The alternator isn't charging it. Why? — and so on). The same technique works outside factories: on a bad grade, a missed deadline, or an argument with a friend, the first explanation is rarely the real one. Carried all the way through, a full chain might run: the car will not start → the battery is dead → the alternator is not charging it → a belt is slipping → the belt was never replaced on schedule → there is no maintenance checklist. The first why gets you a part that failed; the last one gets you the actual fix, which is adding a checklist, not just replacing a battery that will die again in six months. The same five-step habit works on a school problem: a bad grade on a test is not itself the problem — asking why repeatedly might lead from ran out of time to spent too long on the first two questions to never practiced timed problem sets, which is the only one of those four answers you can actually act on before the next test.",
+                         visualize_description='Each why peels back one layer. The car will not start is the surface complaint. Four whys later, the real cause surfaces: no maintenance checklist exists — the one answer in the whole chain you can actually fix for good.',
+                         visualize_notes='Notice that every box in between is still true — the battery really was dead, the alternator really was not charging it. The chain does not correct earlier answers; it just keeps asking what is underneath the one you just found.',
+                         visualize_svg="<svg viewBox='0 0 760 432' role='img' aria-label='Each why moves one layer past the symptom and toward the cause' font-size='13'><defs><marker id='why-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Each why moves one layer past the symptom and toward the cause</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>The 5 Whys chain</text><g data-claude-anchor='connectors' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'><path d='M380 104L380 130' marker-end='url(#why-arrow)'/><path d='M380 174L380 200' marker-end='url(#why-arrow)'/><path d='M380 244L380 270' marker-end='url(#why-arrow)'/><path d='M380 314L380 340' marker-end='url(#why-arrow)'/></g><text data-claude-text-id='why1' x='400' y='121' font-size='11.5' fill='var(--cds-text-secondary)'>Why?</text><text data-claude-text-id='why2' x='400' y='191' font-size='11.5' fill='var(--cds-text-secondary)'>Why?</text><text data-claude-text-id='why3' x='400' y='261' font-size='11.5' fill='var(--cds-text-secondary)'>Why?</text><text data-claude-text-id='why4' x='400' y='331' font-size='11.5' fill='var(--cds-text-secondary)'>Why?</text><g data-claude-anchor='box1'><rect x='170' y='60' width='420' height='44' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='box1-name' x='380' y='87' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>The car will not start</text></g><g data-claude-anchor='box2'><rect x='170' y='130' width='420' height='44' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='box2-name' x='380' y='157' text-anchor='middle' fill='var(--cds-text-primary)'>The battery is dead</text></g><g data-claude-anchor='box3'><rect x='170' y='200' width='420' height='44' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='box3-name' x='380' y='227' text-anchor='middle' fill='var(--cds-text-primary)'>The alternator is not charging it</text></g><g data-claude-anchor='box4'><rect x='170' y='270' width='420' height='44' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='box4-name' x='380' y='297' text-anchor='middle' fill='var(--cds-text-primary)'>A belt is slipping</text></g><g data-claude-anchor='box5'><rect x='170' y='340' width='420' height='44' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2'/><text data-claude-text-id='box5-name' x='380' y='367' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>No maintenance checklist exists</text></g><text data-claude-text-id='rootcause-note' x='380' y='404' text-anchor='middle' font-size='11.5' fill='var(--cds-chart-categorical-1)'>root cause — the one you can actually fix</text></svg>",
+                         real_life_text='When a lab result comes out wrong, a sources of error section is really just one or two Whys applied to your own experiment instead of a car.')
     db.add(c9)
     db.flush()
-    c9.quiz = add_quiz(db, "chapter", CHAPTER_5_1_QUESTIONS, chapter_id=c9.id)
 
-    c10 = models.Chapter(module_id=m5.id, order_index=2, title="Tricks for Remembering",
-                          lesson_content="Chunking breaks a long list into smaller, grouped pieces -- a phone "
-                          "number split into 555-123-4567 instead of one long string of digits is easier to hold "
-                          "in memory. Mnemonics, like an acronym or a short story, give information a memorable "
-                          "hook. And elaboration -- connecting a new fact to something you already understand well "
-                          "-- gives the new information an existing place to attach to in memory, instead of "
-                          "floating alone with nothing to hold onto.")
+    c10 = models.Chapter(module_id=m5.id, order_index=2,
+                         title='Media Literacy',
+                         video_url=None,
+                         lesson_content='Professional fact-checkers don\'t carefully read a suspicious page top to bottom before deciding whether to trust it — they do the opposite. Research on how experienced fact-checkers actually work found they practice "lateral reading": within seconds of landing on an unfamiliar page, they leave it and open new tabs to see what other, independent sources say about the site or claim, rather than evaluating it in isolation. The habit to build isn\'t "read more carefully" — it\'s "check elsewhere before you believe."\n\nLateral reading does not mean distrusting everything — it means treating the first page you land on as a claim to check, not a verdict to accept. A fact-checker who hits an unfamiliar site might open three tabs in under thirty seconds: one search for the site\'s name plus the word reliable or biased, one search for the specific claim in quotes, and one look at who else is citing it. Within a minute they often know more about whether to trust the page than someone who spent ten minutes reading it top to bottom ever would, because reading harder inside a page that was built to deceive you only teaches you what the page wants you to believe. The same move works on a text message forwarded by a relative, a screenshot with no source, or a confident-sounding claim in a group chat: before reacting, open one new tab and see what an independent source says.',
+                         visualize_description='A suspicious page sits in the center. Instead of staring harder at it, you fan out to three independent sources and ask whether they agree.',
+                         visualize_notes='The arrows point outward, not inward — the whole method is about leaving the page, not studying it more closely.',
+                         visualize_svg="<svg viewBox='0 0 760 400' role='img' aria-label='One suspicious page checked against three independent sources' font-size='13'><defs><marker id='lat-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>One suspicious page checked against three independent sources</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Lateral reading, in one picture</text><g data-claude-anchor='connectors' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'><path d='M340 174L180 96' marker-end='url(#lat-arrow)'/><path d='M420 174L580 96' marker-end='url(#lat-arrow)'/><path d='M380 230L380 320' marker-end='url(#lat-arrow)'/></g><text data-claude-text-id='agree-note' x='400' y='278' font-size='11.5' fill='var(--cds-text-secondary)'>do they agree?</text><g data-claude-anchor='central'><rect x='280' y='174' width='200' height='56' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2'/><text data-claude-text-id='central-name' x='380' y='198' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Suspicious page</text><text data-claude-text-id='central-sub' x='380' y='216' text-anchor='middle' font-size='11' fill='var(--cds-text-secondary)'>(unfamiliar claim)</text></g><g data-claude-anchor='source1'><rect x='60' y='40' width='200' height='56' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='source1-name' x='160' y='72' text-anchor='middle' fill='var(--cds-text-primary)'>Independent source 1</text></g><g data-claude-anchor='source2'><rect x='500' y='40' width='200' height='56' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='source2-name' x='600' y='72' text-anchor='middle' fill='var(--cds-text-primary)'>Independent source 2</text></g><g data-claude-anchor='source3'><rect x='280' y='320' width='200' height='56' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='source3-name' x='380' y='352' text-anchor='middle' fill='var(--cds-text-primary)'>Independent source 3</text></g></svg>",
+                         real_life_text="Before you share a breaking-news post, a 30-second lateral-reading check — one search for the claim in quotes, one search for the account's name — tells you more about whether it's true than rereading the post five times would.")
     db.add(c10)
     db.flush()
-    c10.quiz = add_quiz(db, "chapter", CHAPTER_5_2_QUESTIONS, chapter_id=c10.id)
 
-    a5 = models.Assignment(module_id=m5.id, title="Memory Trick in Action",
-                            description="Pick a list of at least 7 items you actually need to memorize (vocabulary, "
-                            "formulas, historical dates). Build a mnemonic or a chunking strategy for it and write "
-                            "it down. Test yourself on the list a full day later, and report how well the trick "
-                            "worked.")
+    a5 = models.Assignment(module_id=m5.id, title='Lateral Reading Check',
+                            description='Take one claim you saw online this week. Practice lateral reading: open two other, independent sources and see whether they confirm or contradict it. Write 3-4 sentences on what you found.')
     db.add(a5)
     db.flush()
     add_quiz(db, "module", MODULE_5_EXAM_QUESTIONS, module_id=m5.id, max_retakes=2)
 
     # ---- Module 6 ----
-    m6 = models.Module(course_id=course.id, week_number=6, title="Thinking Critically About Information")
+    m6 = models.Module(course_id=course.id, week_number=6, title='Solving problems step by step')
     db.add(m6)
     db.flush()
 
-    c11 = models.Chapter(module_id=m6.id, order_index=1, title="Fact, Opinion, and Claims",
-                          lesson_content="A fact can be checked and verified against evidence -- 'this city has 3 "
-                          "million people.' An opinion is a judgment or preference that isn't simply true or false "
-                          "-- 'this is the best city to live in.' Treating a repeated claim as true just because "
-                          "'everyone says so' is a common mistake: popularity is not the same thing as evidence, "
-                          "and repetition alone never makes a claim factually correct.")
+    c11 = models.Chapter(module_id=m6.id, order_index=1,
+                         title='Defining the Real Problem',
+                         video_url=None,
+                         lesson_content='It\'s tempting to jump straight to a solution, but the most common cause of a bad solution is solving the wrong problem. "Sales are down" is a symptom, not a problem definition — the actual problem might be pricing, product quality, a competitor, or distribution, and each points to a completely different fix. Before proposing a solution, write the problem down as specifically as possible, then check: is this the real problem, or a symptom of something underneath it?\n\nThe surface complaint and the real problem can look identical at first glance, which is exactly what makes this step easy to skip. A student who says "I\'m bad at math" has named a symptom; the real problem could be a shaky foundation from two years ago, test anxiety, or simply not doing enough practice problems — and each of those calls for a completely different fix, from extra tutoring to a timed-practice habit to a conversation with a counselor. The test for a good problem definition is whether it lets you check your own thinking: if you can\'t ask "is this the real problem, or a symptom of something underneath it?" and get a concrete answer, you haven\'t finished defining the problem yet — you\'ve just restated the complaint.',
+                         visualize_description='The small visible tip above the waterline is the complaint — what you notice first. The much larger mass underneath is where the real problem (or problems) actually live.',
+                         visualize_notes="Most people stop at the tip because it's the only part they can see without looking. Defining the real problem means deliberately looking underwater.",
+                         visualize_svg="<svg viewBox='0 0 760 400' role='img' aria-label='The visible complaint is usually smaller than the real problem underneath' font-size='13'><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>The visible complaint is usually smaller than the real problem underneath</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>The problem iceberg</text><line data-claude-anchor='waterline' x1='70' y1='170' x2='690' y2='170' stroke='var(--cds-chart-grid)' stroke-width='1' stroke-dasharray='4 4'/><text data-claude-text-id='waterline-label' x='690' y='164' text-anchor='end' font-size='10.5' fill='var(--cds-text-secondary)'>waterline</text><polygon data-claude-anchor='underwater' points='250,170 510,170 575,250 500,360 260,360 185,250' fill='var(--cds-chart-axis)' opacity='0.15' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='underwater-name' x='380' y='270' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>the real problem(s)</text><text data-claude-text-id='underwater-sub' x='380' y='288' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>check here first</text><polygon data-claude-anchor='tip' points='380,78 345,170 415,170' fill='var(--cds-chart-categorical-1)'/><text data-claude-text-id='tip-label' x='380' y='64' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>the complaint</text></svg>",
+                         real_life_text='In a business case study, the first graded step is almost always naming the actual problem before proposing a fix — skip it, and you can write a flawless plan to solve the wrong thing.')
     db.add(c11)
     db.flush()
-    c11.quiz = add_quiz(db, "chapter", CHAPTER_6_1_QUESTIONS, chapter_id=c11.id)
 
-    c12 = models.Chapter(module_id=m6.id, order_index=2, title="Checking the Evidence",
-                          lesson_content="Before accepting a claim, ask what evidence actually supports it, and "
-                          "consider who is making it and what they might gain if it's believed -- not to "
-                          "automatically dismiss them, but to notice a possible bias shaping how the claim is "
-                          "presented. A single example is rarely enough to prove a broad, general claim; strong "
-                          "evidence usually looks like multiple, checkable examples or data pointing the same "
-                          "direction.")
+    c12 = models.Chapter(module_id=m6.id, order_index=2,
+                         title='Decomposition',
+                         video_url=None,
+                         lesson_content='Computer scientists call this "decomposition": breaking a complex problem into smaller, more manageable parts that can be solved, or at least attempted, independently. It\'s one of the four pillars of what\'s now called computational thinking, alongside pattern recognition, abstraction, and designing step-by-step solutions — and the skill transfers far outside programming. A 12-week course feels unmanageable as a whole; "finish chapter 1" is doable today.\n\nDecomposition is also what makes a big task survivable instead of paralyzing. "Plan a birthday party" is overwhelming as a single item on a to-do list, but "pick a venue," "make a guest list," "order food," and "plan activities" are each something you could knock out in twenty minutes. None of the four pieces individually solves "the party" — but finishing all four does, and each one was small enough that you never had to face the whole problem at once. The same move rescues a research paper: "write the paper" is a wall; "pick a question," "find five sources," "write an outline," and "draft the introduction" are a staircase.',
+                         visualize_description='"Plan a birthday party" looks impossible as one item. Split into venue, guest list, food, and activities, each piece is something you could actually start today.',
+                         visualize_notes='No single piece finishes the party — but all four together do, and none of them required you to hold the whole problem in your head at once.',
+                         visualize_svg='<svg viewBox=\'0 0 760 320\' role=\'img\' aria-label=\'One big problem splits into four pieces small enough to start today\' font-size=\'13\'><defs><marker id=\'decomp-arrow\' viewBox=\'0 0 10 10\' refX=\'9\' refY=\'5\' markerWidth=\'6\' markerHeight=\'6\' orient=\'auto-start-reverse\'><path d=\'M0 0L10 5L0 10z\' fill=\'var(--cds-chart-axis)\'/></marker></defs><text data-claude-text-id=\'title\' x=\'24\' y=\'28\' font-size=\'15\' font-weight=\'600\' fill=\'var(--cds-text-primary)\'>One big problem splits into four pieces small enough to start today</text><text data-claude-text-id=\'subtitle\' x=\'24\' y=\'48\' font-size=\'11.5\' fill=\'var(--cds-text-secondary)\'>Decomposition, applied to "plan a birthday party"</text><g data-claude-anchor=\'connectors\' fill=\'none\' stroke=\'var(--cds-chart-axis)\' stroke-width=\'1.25\'><path d=\'M380 110L110 220\' marker-end=\'url(#decomp-arrow)\'/><path d=\'M380 110L290 220\' marker-end=\'url(#decomp-arrow)\'/><path d=\'M380 110L470 220\' marker-end=\'url(#decomp-arrow)\'/><path d=\'M380 110L650 220\' marker-end=\'url(#decomp-arrow)\'/></g><g data-claude-anchor=\'top\'><rect x=\'280\' y=\'60\' width=\'200\' height=\'50\' rx=\'8\' fill=\'none\' stroke=\'var(--cds-chart-categorical-1)\' stroke-width=\'2\'/><text data-claude-text-id=\'top-name\' x=\'380\' y=\'90\' text-anchor=\'middle\' font-weight=\'600\' fill=\'var(--cds-text-primary)\'>Big, scary problem</text></g><g data-claude-anchor=\'box1\'><rect x=\'30\' y=\'220\' width=\'160\' height=\'60\' rx=\'8\' fill=\'none\' stroke=\'var(--cds-chart-axis)\' stroke-width=\'1.25\'/><text data-claude-text-id=\'box1-name\' x=\'110\' y=\'254\' text-anchor=\'middle\' fill=\'var(--cds-text-primary)\'>Pick a venue</text></g><g data-claude-anchor=\'box2\'><rect x=\'210\' y=\'220\' width=\'160\' height=\'60\' rx=\'8\' fill=\'none\' stroke=\'var(--cds-chart-axis)\' stroke-width=\'1.25\'/><text data-claude-text-id=\'box2-name\' x=\'290\' y=\'254\' text-anchor=\'middle\' fill=\'var(--cds-text-primary)\'>Make a guest list</text></g><g data-claude-anchor=\'box3\'><rect x=\'390\' y=\'220\' width=\'160\' height=\'60\' rx=\'8\' fill=\'none\' stroke=\'var(--cds-chart-axis)\' stroke-width=\'1.25\'/><text data-claude-text-id=\'box3-name\' x=\'470\' y=\'254\' text-anchor=\'middle\' fill=\'var(--cds-text-primary)\'>Order food</text></g><g data-claude-anchor=\'box4\'><rect x=\'570\' y=\'220\' width=\'160\' height=\'60\' rx=\'8\' fill=\'none\' stroke=\'var(--cds-chart-axis)\' stroke-width=\'1.25\'/><text data-claude-text-id=\'box4-name\' x=\'650\' y=\'254\' text-anchor=\'middle\' fill=\'var(--cds-text-primary)\'>Plan activities</text></g><text data-claude-text-id=\'note\' x=\'380\' y=\'304\' text-anchor=\'middle\' font-size=\'11.5\' fill=\'var(--cds-chart-status-good)\'>each piece: "I could start this today"</text></svg>',
+                         real_life_text="In a computer science class, decomposition is literally how you're taught to approach any programming assignment: split the spec into functions before writing a line of code.")
     db.add(c12)
     db.flush()
-    c12.quiz = add_quiz(db, "chapter", CHAPTER_6_2_QUESTIONS, chapter_id=c12.id)
 
-    a6 = models.Assignment(module_id=m6.id, title="Claim Checker",
-                            description="Find a claim from social media, the news, or a family conversation. "
-                            "Identify whether it's a fact or an opinion, what evidence (if any) backs it, and who "
-                            "is making the claim. Write 3 sentences evaluating how strong the evidence actually "
-                            "is.")
+    a6 = models.Assignment(module_id=m6.id, title='Find the Real Problem',
+                            description='Pick a real problem you\'re facing (a grade, a conflict, a stalled goal). Write the "surface" problem, then write 2-3 possible underlying problems it could actually be, and which one you think is real.')
     db.add(a6)
     db.flush()
     add_quiz(db, "module", MODULE_6_EXAM_QUESTIONS, module_id=m6.id, max_retakes=2)
 
     # ---- Module 7 ----
-    m7 = models.Module(course_id=course.id, week_number=7, title="Spotting Bad Reasoning")
+    m7 = models.Module(course_id=course.id, week_number=7, title='Thinking traps')
     db.add(m7)
     db.flush()
 
-    c13 = models.Chapter(module_id=m7.id, order_index=1, title="Common Thinking Traps",
-                          video_url="https://www.youtube.com/watch?v=vKA4w2O61Xo",
-                          lesson_content="Confirmation bias is the tendency to seek out and favor information that "
-                          "confirms what you already believe, while overlooking what challenges it. Jumping to a "
-                          "broad conclusion from a very small sample is a related trap: 'I met two rude people "
-                          "from that city, so everyone there must be rude' draws a sweeping conclusion from far "
-                          "too little evidence. Being aware of both traps doesn't mean distrusting everything -- it "
-                          "means remembering to also look for what might challenge your current belief.")
+    c13 = models.Chapter(module_id=m7.id, order_index=1,
+                         title='Confirmation Bias',
+                         video_url='https://www.youtube.com/watch?v=vKA4w2O61Xo',
+                         lesson_content='In the 1970s, psychologists Amos Tversky and Daniel Kahneman showed that people don\'t reason by carefully weighing all the evidence — they rely on fast mental shortcuts ("heuristics") that are usually useful but produce predictable, systematic errors ("biases"). Confirmation bias is one of the most common: once you believe something, you notice and remember evidence that supports it, and overlook or dismiss evidence that doesn\'t. Knowing a bias exists doesn\'t make you immune to it — the practical defense is to deliberately ask "what would change my mind?" before you go looking for evidence. Confirmation bias is sneaky precisely because it doesn\'t feel like bias from the inside — it feels like noticing a pattern. Someone convinced a particular food makes them tired will remember every afternoon slump that followed eating it and forget every afternoon slump that didn\'t; someone convinced a classmate dislikes them will read a neutral comment as cold and a friendly one as fake. In both cases the person isn\'t lying to themselves on purpose — they\'re just not searching for the disconfirming cases, because confirming ones are the ones that register as evidence. Asking "what would change my mind?" works because it forces you to specify, in advance, what disconfirming evidence would even look like — if you can\'t name a single thing that would change your mind, that\'s a sign you\'re not actually testing the belief, just collecting support for it.',
+                         visualize_description="A belief acts like a magnet. Evidence that confirms it gets pulled in and remembered. Evidence that doesn't fit falls away without ever being examined.",
+                         visualize_notes="Nothing in this picture requires dishonesty — the disconfirming evidence isn't rejected on purpose, it's just never noticed in the first place.",
+                         visualize_svg="<svg viewBox='0 0 760 410' role='img' aria-label='Confirming evidence gets pulled in; evidence that does not fit falls away' font-size='13'><defs><marker id='bias-arrow-in' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-status-good)'/></marker><marker id='bias-arrow-out' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-status-critical)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Confirming evidence gets pulled in; evidence that doesn't fit falls away</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Confirmation bias, in one picture</text><g data-claude-anchor='connectors-in' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'><path d='M460 75L270 140' marker-end='url(#bias-arrow-in)'/><path d='M460 165L260 165' marker-end='url(#bias-arrow-in)'/><path d='M460 255L270 240' marker-end='url(#bias-arrow-in)'/></g><circle data-claude-anchor='magnet' cx='170' cy='190' r='90' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2'/><text data-claude-text-id='magnet-l1' x='170' y='184' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Belief</text><text data-claude-text-id='magnet-l2' x='170' y='202' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>already held</text><g data-claude-anchor='confirm1'><rect x='460' y='50' width='150' height='50' rx='8' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><text data-claude-text-id='confirm1-name' x='535' y='80' text-anchor='middle' fill='var(--cds-text-primary)'>confirms it</text></g><g data-claude-anchor='confirm2'><rect x='460' y='140' width='150' height='50' rx='8' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><text data-claude-text-id='confirm2-name' x='535' y='170' text-anchor='middle' fill='var(--cds-text-primary)'>confirms it</text></g><g data-claude-anchor='confirm3'><rect x='460' y='230' width='150' height='50' rx='8' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><text data-claude-text-id='confirm3-name' x='535' y='260' text-anchor='middle' fill='var(--cds-text-primary)'>confirms it</text></g><g data-claude-anchor='doesnt-fit'><rect x='460' y='300' width='150' height='50' rx='8' fill='none' stroke='var(--cds-chart-status-critical)' stroke-width='1.25'/><text data-claude-text-id='doesnt-fit-name' x='535' y='330' text-anchor='middle' fill='var(--cds-text-primary)'>doesn't fit</text></g><path data-claude-anchor='connector-out' d='M535 350L535 364' fill='none' stroke='var(--cds-chart-status-critical)' stroke-width='1.25' marker-end='url(#bias-arrow-out)'/><text data-claude-text-id='note' x='380' y='390' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>evidence that doesn't fit the belief tends to get overlooked, not examined</text></svg>",
+                         real_life_text='In a science class, confirmation bias is exactly why experiments use controls and blind procedures — researchers checking their own hypothesis are just as prone to it as anyone else.')
     db.add(c13)
     db.flush()
-    c13.quiz = add_quiz(db, "chapter", CHAPTER_7_1_QUESTIONS, chapter_id=c13.id)
 
-    c14 = models.Chapter(module_id=m7.id, order_index=2, title="Weak Arguments",
-                          lesson_content="A strawman argument misrepresents someone's point to make it easier to "
-                          "attack -- responding to 'we should improve public transportation' with 'so you want to "
-                          "ban all cars?!' twists the original idea into something nobody actually said. False "
-                          "cause reasoning assumes that because B happened after A, A must have caused B -- 'sales "
-                          "went up the week I wore my lucky socks, so the socks caused it' ignores every other "
-                          "explanation that could also fit.")
+    c14 = models.Chapter(module_id=m7.id, order_index=2,
+                         title='Correlation vs. Causation',
+                         video_url=None,
+                         lesson_content='Two things moving together — ice cream sales and drowning deaths both rise in summer — doesn\'t mean one causes the other. Both can be driven by a third factor (hot weather), or the link can be pure coincidence. Mixing up correlation and causation is one of the most common reasoning mistakes, in news headlines as much as in casual arguments. Before accepting "X causes Y," ask: could a third factor explain both? Could the causation run the other way? Could this just be coincidence? Headlines are especially bad at this because "X causes Y" makes a better story than "X and Y are both caused by Z." A real example: cities with more fire trucks at a fire tend to have more damage — not because fire trucks cause damage, but because bigger fires get more trucks sent to them; the fire size is the hidden third factor driving both. The same trap shows up in a classroom study: students who eat breakfast tend to have higher test scores, but that alone doesn\'t prove breakfast causes better scores — it could be that families with more stable routines both serve breakfast and support better study habits. The question to ask isn\'t just "what could explain this?" — it\'s "what is the specific mechanism connecting cause to effect, and is there a way to test it without just pointing at the correlation again?"',
+                         visualize_description='Ice cream sales and drowning deaths both rise together. Follow the dotted line between them and all you get is a question mark — the arrows pointing down from hot weather are the real explanation.',
+                         visualize_notes='Nothing connects the two lines to each other directly. They only move together because something above both of them is pulling on each one separately.',
+                         visualize_svg="<svg viewBox='0 0 760 340' role='img' aria-label='Two rising lines share a hidden cause rather than causing each other' font-size='13'><defs><marker id='cc-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-status-warning)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Two rising lines, one hidden cause behind both</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Correlation vs. causation</text><line x1='70' y1='290' x2='680' y2='290' stroke='var(--cds-chart-grid)' stroke-width='1'/><polyline data-claude-anchor='icecream-line' points='80,250 260,210 440,150 620,90' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2'/><text data-claude-text-id='icecream-label' x='626' y='86' font-size='12' fill='var(--cds-text-primary)'>Ice cream sales</text><polyline data-claude-anchor='drowning-line' points='80,270 260,235 440,185 620,130' fill='none' stroke='var(--cds-chart-axis)' stroke-width='2'/><text data-claude-text-id='drowning-label' x='626' y='135' font-size='12' fill='var(--cds-text-primary)'>Drowning deaths</text><circle data-claude-anchor='sun' cx='350' cy='75' r='18' fill='none' stroke='var(--cds-chart-status-warning)' stroke-width='2'/><text data-claude-text-id='sun-label' x='350' y='50' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>hot weather</text><g data-claude-anchor='sun-arrows' stroke='var(--cds-chart-status-warning)' stroke-width='1.25' fill='none'><path d='M338 90L325 188' marker-end='url(#cc-arrow)'/><path d='M362 90L372 204' marker-end='url(#cc-arrow)'/></g><line data-claude-anchor='mystery-link' x1='500' y1='130' x2='500' y2='167' stroke='var(--cds-chart-axis)' stroke-width='1.25' stroke-dasharray='3 3'/><text data-claude-text-id='mystery-mark' x='515' y='152' font-size='13' font-weight='600' fill='var(--cds-text-secondary)'>?</text><text data-claude-text-id='bottom-note' x='380' y='320' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>the real cause is the sun above — not one line causing the other</text></svg>",
+                         real_life_text="In a biology or public-health class, mixing up correlation and causation is exactly the mistake that makes a study's headline wrong even when its data is right — the fix is always to ask what the hidden third factor might be.")
     db.add(c14)
     db.flush()
-    c14.quiz = add_quiz(db, "chapter", CHAPTER_7_2_QUESTIONS, chapter_id=c14.id)
 
-    a7 = models.Assignment(module_id=m7.id, title="Find the Flaw",
-                            description="Find an argument -- from an ad, a debate, or a social media post -- that "
-                            "contains one of this module's reasoning traps (confirmation bias, strawman, or false "
-                            "cause). Name the trap, and rewrite the argument in a stronger, fairer form.")
+    a7 = models.Assignment(module_id=m7.id, title='Bias Log',
+                            description='For one day, write down every time you notice yourself looking for evidence that confirms something you already believed (a prediction, an opinion about a person, a political view). Log at least 2 instances.')
     db.add(a7)
     db.flush()
     add_quiz(db, "module", MODULE_7_EXAM_QUESTIONS, module_id=m7.id, max_retakes=2)
 
     # ---- Module 8 ----
-    m8 = models.Module(course_id=course.id, week_number=8, title="Solving Problems Step by Step")
+    m8 = models.Module(course_id=course.id, week_number=8, title='Making decisions')
     db.add(m8)
     db.flush()
 
-    c15 = models.Chapter(module_id=m8.id, order_index=1, title="Breaking Down a Big Problem",
-                          video_url="https://www.youtube.com/watch?v=8GQZuzIdeQQ",
-                          lesson_content="Before trying to solve anything, define the actual problem precisely. "
-                          "'My grades are bad' is too vague to act on; 'I'm scoring under 60% specifically on "
-                          "timed math tests' names something you can actually work on. Once a problem is defined "
-                          "precisely, breaking it into smaller parts makes each part easier to tackle than trying "
-                          "to solve the whole thing in one move.")
+    c15 = models.Chapter(module_id=m8.id, order_index=1,
+                         title='Weighing Tradeoffs',
+                         video_url='https://www.youtube.com/watch?v=8GQZuzIdeQQ',
+                         lesson_content='Most real decisions don\'t have an obviously correct answer — they involve tradeoffs between things that matter in different ways (money vs. time, safety vs. opportunity). Philosopher Ruth Chang argues these "hard choices" aren\'t hard because we lack information; they\'re hard because the options are genuinely comparable but not strictly better or worse than each other, which means the choice is partly about who you want to be, not just a calculation to get right. Naming the tradeoff explicitly — "I\'m giving up X to get Y" — beats pretending a single right answer is hiding somewhere. A classic example: choosing between a stable, well-paying job and a riskier one doing work you love isn\'t hard because you\'re missing a spreadsheet that would settle it — it\'s hard because security and meaning are both genuinely valuable in ways that don\'t convert into a common unit you can just add up. More information can resolve an easy choice (which laptop has better battery life), but it can\'t resolve a genuinely hard one, because the hardness isn\'t a gap in your knowledge, it\'s a gap between two things that both matter. Once you accept that, the goal shifts from finding the secretly correct answer to deciding, out loud, which kind of person you want to become by choosing one path over the other — and naming the tradeoff explicitly is what turns a paralyzing decision into a deliberate one.',
+                         visualize_description='Two differently-shaped weights sit on either side of a level beam. Neither pan tips on its own — the options are genuinely comparable, just not reducible to the same unit.',
+                         visualize_notes='If one option were simply better, the scale would tip. The fact that it stays level is the whole reason this kind of choice feels hard.',
+                         visualize_svg="<svg viewBox='0 0 760 360' role='img' aria-label='A balance that will not tip on its own because the two options are not directly comparable' font-size='13'><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>A balance that won't tip on its own — that's what makes it hard</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Weighing two genuinely comparable options</text><polygon data-claude-anchor='fulcrum' points='360,300 400,300 380,240' fill='var(--cds-chart-axis)'/><line data-claude-anchor='pole' x1='380' y1='240' x2='380' y2='140' stroke='var(--cds-chart-axis)' stroke-width='2'/><line data-claude-anchor='beam' x1='180' y1='140' x2='580' y2='140' stroke='var(--cds-chart-axis)' stroke-width='2'/><circle data-claude-anchor='pivot' cx='380' cy='140' r='6' fill='var(--cds-chart-axis)'/><line data-claude-anchor='chain-left' x1='180' y1='140' x2='180' y2='210' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><line data-claude-anchor='chain-right' x1='580' y1='140' x2='580' y2='210' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><ellipse data-claude-anchor='pan-left' cx='180' cy='215' rx='45' ry='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><ellipse data-claude-anchor='pan-right' cx='580' cy='215' rx='45' ry='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><circle data-claude-anchor='weight-left' cx='180' cy='190' r='22' fill='var(--cds-chart-categorical-1)'/><rect data-claude-anchor='weight-right' x='560' y='168' width='40' height='40' rx='4' fill='none' stroke='var(--cds-chart-axis)' stroke-width='2'/><text data-claude-text-id='option-a' x='180' y='250' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Option A</text><text data-claude-text-id='option-b' x='580' y='250' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Option B</text><text data-claude-text-id='bottom-note' x='380' y='335' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>neither pan tips on its own — that's why it's hard</text></svg>",
+                         real_life_text='In an economics class, this is literally "opportunity cost" with real stakes — choosing a college course load or a job offer means naming exactly what you\'re giving up to get what you want.')
     db.add(c15)
     db.flush()
-    c15.quiz = add_quiz(db, "chapter", CHAPTER_8_1_QUESTIONS, chapter_id=c15.id)
 
-    c16 = models.Chapter(module_id=m8.id, order_index=2, title="Plan, Try, Review",
-                          lesson_content="A simple, repeatable cycle: define the problem, plan an approach, try "
-                          "it, then review what worked and what didn't before adjusting. This connects back to the "
-                          "5 Whys from Week 2 -- both techniques involve digging past the surface instead of "
-                          "reacting to the first thing you notice. A failed first attempt isn't a dead end; it's "
-                          "information for the next round of the cycle.")
+    c16 = models.Chapter(module_id=m8.id, order_index=2,
+                         title='Loss Aversion',
+                         video_url=None,
+                         lesson_content='Nobel-winning research on decision-making under uncertainty found that people feel the pain of a loss roughly twice as strongly as the pleasure of an equivalent gain — a bias called loss aversion. This explains why people often avoid a good decision that carries any chance of a bad outcome, even when the expected result favors acting. Recognizing that the fear of being wrong is systematically oversized, not a neutral read of the actual risk, is the first step to deciding instead of freezing. Loss aversion shows up in a simple coin-flip test: most people won\'t take a bet where they could lose $100 or win $100 on a fair coin flip, even though the expected value is exactly zero and a purely rational actor should be indifferent — losing $100 simply hurts more than winning $100 feels good. The same asymmetry shows up far from casinos: a student who could raise their grade by answering a hard question in class, but might also look wrong in front of everyone, often stays quiet — not because the math favors staying quiet, but because the felt size of "looking wrong" is inflated well past its actual cost. Naming the bias out loud — "am I avoiding this because the odds are actually bad, or because losing just feels worse than winning feels good?" — is often enough to unfreeze a decision that was never really close.',
+                         visualize_description="A gain of 10 and a loss of 10 are the same size on paper. The arrow for the loss is drawn roughly twice as long, because that's roughly how much more strongly it's felt.",
+                         visualize_notes='Nothing about the numbers changed between the two arrows — only which direction they point. That asymmetry is the whole bias.',
+                         visualize_svg="<svg viewBox='0 0 760 410' role='img' aria-label='The same number feels very different depending on whether it is a gain or a loss' font-size='13'><defs><marker id='la-arrow-good' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-status-good)'/></marker><marker id='la-arrow-critical' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-status-critical)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>The same number, felt very differently as a gain or a loss</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Loss aversion, in one picture</text><line data-claude-anchor='up-arrow' x1='380' y1='220' x2='380' y2='150' stroke='var(--cds-chart-status-good)' stroke-width='2.5' marker-end='url(#la-arrow-good)'/><line data-claude-anchor='down-arrow' x1='380' y1='220' x2='380' y2='360' stroke='var(--cds-chart-status-critical)' stroke-width='2.5' marker-end='url(#la-arrow-critical)'/><circle cx='380' cy='220' r='5' fill='var(--cds-chart-axis)'/><text data-claude-text-id='gain-name' x='400' y='178' font-weight='600' fill='var(--cds-chart-status-good)'>+10 — a gain</text><text data-claude-text-id='gain-sub' x='400' y='195' font-size='11.5' fill='var(--cds-text-secondary)'>feels like this much</text><text data-claude-text-id='loss-name' x='400' y='283' font-weight='600' fill='var(--cds-chart-status-critical)'>-10 — a loss</text><text data-claude-text-id='loss-sub' x='400' y='300' font-size='11.5' fill='var(--cds-text-secondary)'>feels like THIS much</text><text data-claude-text-id='bottom-note' x='380' y='395' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>losing 10 hurts roughly twice as much as gaining 10 feels good</text></svg>",
+                         real_life_text='In an intro psychology or economics class, loss aversion is often the very first named bias students learn — and it explains why "don\'t lose points" instructions change behavior more than "gain points" instructions, even when the math is identical.')
     db.add(c16)
     db.flush()
-    c16.quiz = add_quiz(db, "chapter", CHAPTER_8_2_QUESTIONS, chapter_id=c16.id)
 
-    a8 = models.Assignment(module_id=m8.id, title="Solve a Real Problem",
-                            description="Pick a real, small problem in your own life. Define it precisely in one "
-                            "sentence, break it into 3 smaller parts, try one approach to one part, and write what "
-                            "you learned from reviewing the result.")
+    a8 = models.Assignment(module_id=m8.id, title='Weigh a Real Tradeoff',
+                            description='Write out one real, hard choice you\'re facing right now using the tradeoff framework: what you\'d gain, what you\'d give up, and why the choice is hard specifically because neither option is simply "better."')
     db.add(a8)
     db.flush()
     add_quiz(db, "module", MODULE_8_EXAM_QUESTIONS, module_id=m8.id, max_retakes=2)
 
     # ---- Module 9 ----
-    m9 = models.Module(course_id=course.id, week_number=9, title="Focus in a Distracted World")
+    m9 = models.Module(course_id=course.id, week_number=9, title='Learning from failure')
     db.add(m9)
     db.flush()
 
-    c17 = models.Chapter(module_id=m9.id, order_index=1, title="Why Focus Is Hard",
-                          lesson_content="What people call 'multitasking' is usually rapid task-switching, which "
-                          "is slower and more error-prone than giving one thing full attention. Phone "
-                          "notifications are built, in part, to grab attention as effectively as possible -- which "
-                          "is why checking your phone every few minutes while studying repeatedly breaks and "
-                          "rebuilds focus rather than costing nothing. Sustained focus feels hard today partly "
-                          "because much of the modern environment is actively designed to interrupt it.")
+    c17 = models.Chapter(module_id=m9.id, order_index=1,
+                         title='Mistakes as Data',
+                         video_url=None,
+                         lesson_content='Research on perseverance (sometimes called "grit") finds that people who stick with long-term goals through setbacks tend to interpret failure as information about what to adjust, not as a verdict on their ability — looping back to the growth mindset from Week 1. A wrong answer tells you exactly where your understanding breaks down; that\'s more useful than a right answer, which tells you nothing you didn\'t already know. (This citation is a reasonable but imperfect fit — grit research is about long-term persistence, not specifically about reframing single mistakes — included as the closest well-established anchor.)\n\nTreating a mistake as data instead of shame is a practical habit, not just a mindset: it means looking at exactly which step broke down — a wrong formula, a misread question, a skipped assumption — instead of stopping at the global verdict "I got it wrong." A student who writes "I forgot to carry the remainder" learns something specific and fixable; a student who only registers "I\'m bad at math" learns nothing they can act on, and that feeling tends to make them avoid the exact practice that would fix it. The same logic that makes a scientist excited about an experiment that fails in an informative way applies to a graded quiz: the wrong answer is pointing directly at the one thing worth studying next, which is actually more efficient than reviewing everything equally.',
+                         visualize_description="A wrong answer isn't one big failure — it's a pointer to one specific step. The magnifying glass is zoomed in on exactly that step, because that's the only part actually worth studying.",
+                         visualize_notes="Everything else in the answer that was already correct doesn't need re-studying. The value of the mistake is entirely concentrated in the one step the lens is on.",
+                         visualize_svg="<svg viewBox='0 0 760 320' role='img' aria-label='A wrong answer points at exactly one step worth studying' font-size='13'><defs><marker id='mistake-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>A wrong answer points at exactly one step worth studying</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Mistakes as data, not shame</text><g data-claude-anchor='wrong-box'><rect x='60' y='140' width='220' height='70' rx='8' fill='none' stroke='var(--cds-chart-status-critical)' stroke-width='1.25'/><text data-claude-text-id='wrong-name' x='160' y='180' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Wrong answer</text><text data-claude-text-id='wrong-mark' x='255' y='168' font-size='22' font-weight='700' fill='var(--cds-chart-status-critical)'>✗</text></g><path data-claude-anchor='connector' d='M280 175L392 175' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25' marker-end='url(#mistake-arrow)'/><circle data-claude-anchor='magnifier-lens' cx='470' cy='175' r='70' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='3'/><line data-claude-anchor='magnifier-handle' x1='519' y1='224' x2='555' y2='260' stroke='var(--cds-chart-categorical-1)' stroke-width='8' stroke-linecap='round'/><text data-claude-text-id='lens-l1' x='470' y='170' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>the exact step</text><text data-claude-text-id='lens-l2' x='470' y='188' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>that broke</text><text data-claude-text-id='bottom-note' x='380' y='295' text-anchor='middle' font-size='12' font-weight='600' fill='var(--cds-chart-categorical-1)'>this is the only part worth studying</text></svg>",
+                         real_life_text='In a lab-based science class, a failed experiment that clearly shows what went wrong is graded as valuable data, not just marked down as a failure.')
     db.add(c17)
     db.flush()
-    c17.quiz = add_quiz(db, "chapter", CHAPTER_9_1_QUESTIONS, chapter_id=c17.id)
 
-    c18 = models.Chapter(module_id=m9.id, order_index=2, title="Building a Focus Habit",
-                          video_url="https://www.youtube.com/watch?v=wtl5UrrgU8c",
-                          lesson_content="The Pomodoro technique breaks work into short focused sprints -- 25 "
-                          "minutes, say -- followed by a short break that lets attention reset before the next "
-                          "sprint. Designing your environment to remove distractions before you start, like "
-                          "leaving your phone in another room, works more reliably than relying on willpower alone "
-                          "to resist checking it in the moment. A focus habit is a repeatable structure, not a "
-                          "harder effort of will every single time.")
+    c18 = models.Chapter(module_id=m9.id, order_index=2,
+                         title='Asking for Feedback',
+                         video_url='https://www.youtube.com/watch?v=wtl5UrrgU8c',
+                         lesson_content='Research on feedback-seeking found that strong performers don\'t just passively receive feedback — they actively go looking for it, because not knowing how they\'re really doing is worse than the short-term discomfort of asking. Asking "what\'s one thing I could do better?" after a quiz, an assignment, or a conversation turns feedback from something that happens to you into something you deliberately collect.\n\nThe discomfort of asking is real but small and short-lived; the cost of not asking compounds quietly, because a gap in your work that nobody names keeps getting repeated. A specific question does more work than a vague one: "what\'s one thing I could do better?" gets a usable answer, while "was this okay?" almost always gets a polite "yeah, looks good" that teaches you nothing. It also helps to ask before a grade is final, not after — a draft is a chance to use feedback, a finished grade is just a record of whether you used it. Over time, actively collecting feedback on a regular rhythm (after every major assignment, say) builds a much more accurate picture of your own blind spots than waiting for someone to volunteer criticism, which people are often reluctant to do unprompted.',
+                         visualize_description='You ask the same specific question of two different people. Each hands back one concrete, usable answer — not a vague verdict like "looks good."',
+                         visualize_notes='The question going out and the answer coming back are drawn as separate arrows on purpose — asking and receiving are two different, deliberate steps, not one passive wait.',
+                         visualize_svg="<svg viewBox='0 0 760 290' role='img' aria-label='You ask; two different people each hand back one specific thing to fix' font-size='13'><defs><marker id='ask-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker><marker id='answer-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-categorical-1)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>You ask; two people each hand back one specific thing to fix</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Feedback-seeking as an active habit</text><rect data-claude-anchor='bubble' x='280' y='58' width='200' height='55' rx='12' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25'/><polygon data-claude-anchor='bubble-tail' points='370,113 390,113 380,128' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25'/><text data-claude-text-id='bubble-l1' x='380' y='80' text-anchor='middle' fill='var(--cds-text-primary)'>What's one thing</text><text data-claude-text-id='bubble-l2' x='380' y='98' text-anchor='middle' fill='var(--cds-text-primary)'>I could do better?</text><g data-claude-anchor='center-box'><rect x='330' y='130' width='100' height='70' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2'/><text data-claude-text-id='center-name' x='380' y='168' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>You</text></g><g data-claude-anchor='left-box'><rect x='60' y='130' width='160' height='70' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='left-name' x='140' y='168' text-anchor='middle' fill='var(--cds-text-primary)'>A teacher</text></g><g data-claude-anchor='right-box'><rect x='540' y='130' width='160' height='70' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='right-name' x='620' y='168' text-anchor='middle' fill='var(--cds-text-primary)'>A friend</text></g><path data-claude-anchor='ask-left' d='M330 150L222 150' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25' marker-end='url(#ask-arrow)'/><path data-claude-anchor='ask-right' d='M430 150L538 150' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25' marker-end='url(#ask-arrow)'/><path data-claude-anchor='answer-left' d='M222 185L328 185' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25' marker-end='url(#answer-arrow)'/><path data-claude-anchor='answer-right' d='M538 185L432 185' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25' marker-end='url(#answer-arrow)'/><text data-claude-text-id='bottom-note' x='380' y='260' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>each answer is a specific, usable thing to fix — not a vague verdict</text></svg>",
+                         real_life_text='In any class with drafts — an English essay, an art project, a college workshop course — asking for feedback before the final due date is the single highest-leverage habit available.')
     db.add(c18)
     db.flush()
-    c18.quiz = add_quiz(db, "chapter", CHAPTER_9_2_QUESTIONS, chapter_id=c18.id)
 
-    a9 = models.Assignment(module_id=m9.id, title="Focus Experiment",
-                            description="Run 3 Pomodoro sessions (25 minutes focused, 5 minute break) on one task "
-                            "this week. Log how many times you got distracted in each session, and write what "
-                            "changed between session 1 and session 3.")
+    a9 = models.Assignment(module_id=m9.id, title='Ask for Feedback',
+                            description='Ask two different people (a teacher, a friend, a parent) "what\'s one thing I could do better?" about something specific you made or did. Write down both answers, even if they sting a little.')
     db.add(a9)
     db.flush()
     add_quiz(db, "module", MODULE_9_EXAM_QUESTIONS, module_id=m9.id, max_retakes=2)
 
     # ---- Module 10 ----
-    m10 = models.Module(course_id=course.id, week_number=10, title="Using Feedback to Get Better")
+    m10 = models.Module(course_id=course.id, week_number=10, title='Focus and distraction')
     db.add(m10)
     db.flush()
 
-    c19 = models.Chapter(module_id=m10.id, order_index=1, title="Receiving Feedback Well",
-                          video_url="https://www.youtube.com/watch?v=0YNeyBANrTI",
-                          lesson_content="Receiving feedback well means separating feedback about your work from "
-                          "feedback about your worth as a person. Hearing 'this paragraph is confusing' and "
-                          "concluding 'I'm a bad writer forever' collapses a specific, fixable comment into a "
-                          "permanent judgment about yourself. Treating feedback as information rather than an "
-                          "attack -- and resisting the urge to get defensive -- makes it far easier to actually use "
-                          "what's useful in it.")
+    c19 = models.Chapter(module_id=m10.id, order_index=1,
+                         title='Why Multitasking Fails',
+                         video_url='https://www.youtube.com/watch?v=0YNeyBANrTI',
+                         lesson_content='What feels like "doing two things at once" is usually the brain rapidly switching back and forth between tasks, and that switch has a measurable cost. Experimental research found people were reliably slower at a task when they had to switch between it and another, compared to doing either task alone — the brain needs time to disengage from one set of rules and load the next, and that overhead doesn\'t disappear just because the switching feels effortless. The practical fix isn\'t willpower — it\'s removing the option to switch (closing the other tabs, not just intending to ignore them).\n\nThe cost shows up even for simple tasks, and it gets worse, not better, as the tasks get more similar to each other — texting while doing math homework is worse than texting while folding laundry, because both texting and math draw on the same kind of attention. This is also why "I\'ll just quickly check my phone between problems" is more expensive than it feels: the real cost isn\'t the ten seconds spent looking at the phone, it\'s the extra time afterward spent re-loading where you were in the math problem, which the brain has to do every single time you switch back. Because the fix isn\'t willpower but removing the option, a useful habit is to physically separate yourself from the switching trigger before you start — phone in another room, not just face-down on the desk — rather than relying on deciding not to check it in the moment.',
+                         visualize_description='Two tasks run on separate tracks. Every jump between them crosses a dashed gap marked "switching cost" — the train is on neither track while it crosses.',
+                         visualize_notes="The jump looks instant in the picture, which is exactly the trap: it feels instant to the person doing it too, even though it isn't free.",
+                         visualize_svg="<svg viewBox='0 0 760 310' role='img' aria-label='Switching between tasks pays a real cost every time, even when the jump feels instant' font-size='13'><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Switching between tasks has a real, paid cost every time</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>The switching-cost train</text><line data-claude-anchor='rail-a' x1='60' y1='100' x2='700' y2='100' stroke='var(--cds-chart-grid)' stroke-width='1'/><line data-claude-anchor='rail-b' x1='60' y1='240' x2='700' y2='240' stroke='var(--cds-chart-grid)' stroke-width='1'/><text data-claude-text-id='task-a-label' x='40' y='104' text-anchor='end' font-weight='600' fill='var(--cds-text-primary)'>Task A</text><text data-claude-text-id='task-b-label' x='40' y='244' text-anchor='end' font-weight='600' fill='var(--cds-text-primary)'>Task B</text><line data-claude-anchor='seg1' x1='100' y1='100' x2='250' y2='100' stroke='var(--cds-chart-categorical-1)' stroke-width='4'/><line data-claude-anchor='seg2' x1='320' y1='240' x2='450' y2='240' stroke='var(--cds-chart-categorical-1)' stroke-width='4'/><line data-claude-anchor='seg3' x1='520' y1='100' x2='650' y2='100' stroke='var(--cds-chart-categorical-1)' stroke-width='4'/><path data-claude-anchor='jump1' d='M250 100 Q285 170 320 240' fill='none' stroke='var(--cds-chart-status-warning)' stroke-width='2' stroke-dasharray='4 4'/><path data-claude-anchor='jump2' d='M450 240 Q485 170 520 100' fill='none' stroke='var(--cds-chart-status-warning)' stroke-width='2' stroke-dasharray='4 4'/><g data-claude-anchor='markers' fill='var(--cds-chart-categorical-1)'><circle cx='100' cy='100' r='5'/><circle cx='250' cy='100' r='5'/><circle cx='320' cy='240' r='5'/><circle cx='450' cy='240' r='5'/><circle cx='520' cy='100' r='5'/><circle cx='650' cy='100' r='5'/></g><text data-claude-text-id='jump1-label' x='298' y='165' font-size='11' fill='var(--cds-chart-status-warning)'>switching cost</text><text data-claude-text-id='jump2-label' x='498' y='165' font-size='11' fill='var(--cds-chart-status-warning)'>switching cost</text><text data-claude-text-id='bottom-note' x='380' y='290' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>even though the jump feels instant, the brain pays a real cost crossing it</text></svg>",
+                         real_life_text="In a math class or writing a paper, closing other tabs and silencing notifications measurably changes how long the same work takes — this isn't classroom-specific, it's how the brain's switching cost works everywhere.")
     db.add(c19)
     db.flush()
-    c19.quiz = add_quiz(db, "chapter", CHAPTER_10_1_QUESTIONS, chapter_id=c19.id)
 
-    c20 = models.Chapter(module_id=m10.id, order_index=2, title="Giving Feedback That Helps",
-                          lesson_content="Specific feedback -- 'the intro doesn't explain why this matters' -- "
-                          "tells someone exactly what to look at, where vague feedback like 'this is bad' gives "
-                          "them nothing to act on. The same goes for vague praise: 'good job' doesn't say what "
-                          "worked, so it can't be repeated on purpose. Good feedback is honest about the work "
-                          "while staying considerate of the person, and focuses on the work itself rather than "
-                          "their character.")
+    c20 = models.Chapter(module_id=m10.id, order_index=2,
+                         title='Push 5, Hold 3',
+                         video_url=None,
+                         lesson_content='Text lesson: Push 5, Hold 3 as a daily focus checklist — push intention (one clear target), intensity (challenging but doable), variety (mix topics), frequency (short sessions, often), duration (keep going for weeks); hold feel (make progress visible), sleep (7-9 hours), move (regular activity).\n\nNone of these eight items is complicated on its own — the value is in running all eight together, consistently, rather than treating any single one as the fix. A session with perfect intention and intensity but no sleep the night before will still underperform, because "hold" isn\'t optional support, it\'s the floor that lets "push" actually work. In practice this looks like: before you sit down, name one specific target for this session (not "study math" but "finish the five practice problems on quadratic equations"); make sure it\'s hard enough to need real effort but not so hard you can\'t start; and treat the checklist itself as a five-minute routine, not a study method to master — its whole job is to catch the one or two items you\'re neglecting without noticing.',
+                         visualize_description='Five push boxes and three hold boxes, each with its own checkbox — something to literally tick off every day rather than a theory to remember.',
+                         visualize_notes="Ticking seven of the eight boxes isn't the same as ticking eight. The one you skip is usually the one quietly limiting the other seven.",
+                         visualize_svg="<svg viewBox='0 0 760 340' role='img' aria-label='Five push drivers and three hold foundations, each a daily checkbox' font-size='13'><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Eight boxes to tick off, not eight methods to master</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Push 5, Hold 3</text><text data-claude-text-id='push-label' x='30' y='90' font-size='12.5' font-weight='700' fill='var(--cds-chart-categorical-1)'>PUSH — 5 drivers</text><g data-claude-anchor='push1'><rect x='30' y='100' width='130' height='60' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25'/><rect x='42' y='112' width='14' height='14' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.5'/><path d='M44 119L48 123L54 114' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><text x='95' y='140' text-anchor='middle' fill='var(--cds-text-primary)'>Intention</text></g><g data-claude-anchor='push2'><rect x='170' y='100' width='130' height='60' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25'/><rect x='182' y='112' width='14' height='14' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.5'/><path d='M184 119L188 123L194 114' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><text x='235' y='140' text-anchor='middle' fill='var(--cds-text-primary)'>Intensity</text></g><g data-claude-anchor='push3'><rect x='310' y='100' width='130' height='60' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25'/><rect x='322' y='112' width='14' height='14' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.5'/><path d='M324 119L328 123L334 114' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><text x='375' y='140' text-anchor='middle' fill='var(--cds-text-primary)'>Variety</text></g><g data-claude-anchor='push4'><rect x='450' y='100' width='130' height='60' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25'/><rect x='462' y='112' width='14' height='14' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.5'/><path d='M464 119L468 123L474 114' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><text x='515' y='140' text-anchor='middle' fill='var(--cds-text-primary)'>Frequency</text></g><g data-claude-anchor='push5'><rect x='590' y='100' width='130' height='60' rx='8' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='1.25'/><rect x='602' y='112' width='14' height='14' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.5'/><path d='M604 119L608 123L614 114' fill='none' stroke='var(--cds-chart-categorical-1)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><text x='655' y='140' text-anchor='middle' fill='var(--cds-text-primary)'>Duration</text></g><text data-claude-text-id='hold-label' x='90' y='210' font-size='12.5' font-weight='700' fill='var(--cds-chart-status-good)'>HOLD — 3 foundations</text><g data-claude-anchor='hold1'><rect x='90' y='220' width='180' height='60' rx='8' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><rect x='102' y='232' width='14' height='14' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.5'/><path d='M104 239L108 243L114 234' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><text x='180' y='260' text-anchor='middle' fill='var(--cds-text-primary)'>Feel</text></g><g data-claude-anchor='hold2'><rect x='290' y='220' width='180' height='60' rx='8' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><rect x='302' y='232' width='14' height='14' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.5'/><path d='M304 239L308 243L314 234' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><text x='380' y='260' text-anchor='middle' fill='var(--cds-text-primary)'>Sleep</text></g><g data-claude-anchor='hold3'><rect x='490' y='220' width='180' height='60' rx='8' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><rect x='502' y='232' width='14' height='14' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.5'/><path d='M504 239L508 243L514 234' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><text x='580' y='260' text-anchor='middle' fill='var(--cds-text-primary)'>Move</text></g><text data-claude-text-id='bottom-note' x='380' y='310' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>run all eight together, consistently — that's the whole method</text></svg>",
+                         real_life_text="This checklist isn't tied to one subject — the same eight items make focus possible whether you're prepping for a 9th-grade quiz or juggling a full college course load.")
     db.add(c20)
     db.flush()
-    c20.quiz = add_quiz(db, "chapter", CHAPTER_10_2_QUESTIONS, chapter_id=c20.id)
 
-    a10 = models.Assignment(module_id=m10.id, title="Feedback Exchange",
-                             description="Share a piece of your own work with someone and ask for specific "
-                             "feedback on one part. Write down what they say without getting defensive. Then give "
-                             "specific, honest feedback on something of theirs in return.")
+    a10 = models.Assignment(module_id=m10.id, title='Push 5, Hold 3 Log',
+                            description='Run the Push 5/Hold 3 checklist for 3 days on one subject: log intention, intensity, variety, frequency, duration (push) and feel, sleep, move (hold) each day.')
     db.add(a10)
     db.flush()
     add_quiz(db, "module", MODULE_10_EXAM_QUESTIONS, module_id=m10.id, max_retakes=2)
 
     # ---- Module 11 ----
-    m11 = models.Module(course_id=course.id, week_number=11, title="Learning From Mistakes")
+    m11 = models.Module(course_id=course.id, week_number=11, title='Communicating what you think')
     db.add(m11)
     db.flush()
 
-    c21 = models.Chapter(module_id=m11.id, order_index=1, title="Growth Mindset",
-                          video_url="https://www.youtube.com/watch?v=phgjouv0BUA",
-                          lesson_content="A growth mindset is the belief that ability can grow through effort, "
-                          "strategy, and practice. A fixed mindset treats failure as proof you simply aren't "
-                          "capable, full stop. The difference matters most after something goes wrong: a growth "
-                          "mindset asks 'what specifically can I change next time?' where a fixed mindset settles "
-                          "for 'I'm just bad at this, there's no point trying.'")
+    c21 = models.Chapter(module_id=m11.id, order_index=1,
+                         title='Explaining Your Reasoning',
+                         video_url='https://www.youtube.com/watch?v=phgjouv0BUA',
+                         lesson_content='Disagreement goes better when you state the reasoning behind your position, not just the position itself — "I think we should do X, because Y matters more than Z here" gives the other person something concrete to engage with, rather than just a conclusion to accept or reject. It also forces you to check your own reasoning: if you can\'t articulate why you believe something, that\'s often a sign you haven\'t actually thought it through yet.\n\nA bare conclusion like "I think we should go to the beach, not the lake" leaves the other person only two moves: agree or disagree, with nothing in between — there\'s no way to find out where the actual disagreement lives. Add the reasoning — "I think we should go to the beach, because I care more about the water being warm than the drive being short" — and suddenly the other person can respond to the actual point of disagreement: maybe they agree the beach is nicer but weight the drive time differently, which is a much more specific and solvable disagreement than "beach vs. lake." This is also why writing out your reasoning before a conversation is a useful check on yourself: if you sit down to write "because..." and genuinely can\'t finish the sentence with something real, that\'s a sign to keep thinking rather than to keep arguing.',
+                         visualize_description="A bare conclusion hits a wall — there's nothing for the other person to respond to. The same conclusion with reasoning attached gets an actual reply, because now there's something specific to agree or disagree with.",
+                         visualize_notes='Both speakers end up at the same conclusion. The only difference is whether the other person was given a handle to grab onto.',
+                         visualize_svg="<svg viewBox='0 0 760 340' role='img' aria-label='A bare conclusion is a dead end; reasoning gives the other person something to answer' font-size='13'><defs><marker id='reason-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-status-good)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>A conclusion alone is a dead end; reasoning gives something to answer</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Stating your reasoning, in one picture</text><text data-claude-text-id='left-group-label' x='40' y='78' font-size='12.5' font-weight='700' fill='var(--cds-chart-status-critical)'>Just a conclusion</text><text data-claude-text-id='right-group-label' x='440' y='78' font-size='12.5' font-weight='700' fill='var(--cds-chart-status-good)'>Conclusion + reasoning</text><rect data-claude-anchor='left-bubble' x='40' y='88' width='280' height='80' rx='16' fill='none' stroke='var(--cds-chart-status-critical)' stroke-width='1.5'/><polygon data-claude-anchor='left-tail' points='140,168 170,168 150,188' fill='none' stroke='var(--cds-chart-status-critical)' stroke-width='1.5'/><text data-claude-text-id='left-bubble-text' x='180' y='132' text-anchor='middle' fill='var(--cds-text-primary)'>I think we should go to the beach.</text><line data-claude-anchor='wall-line' x1='60' y1='198' x2='300' y2='198' stroke='var(--cds-chart-status-critical)' stroke-width='3'/><g data-claude-anchor='wall-ticks' stroke='var(--cds-chart-status-critical)' stroke-width='1.5'><path d='M70 198L80 208'/><path d='M110 198L120 208'/><path d='M150 198L160 208'/><path d='M190 198L200 208'/><path d='M230 198L240 208'/><path d='M270 198L280 208'/></g><text data-claude-text-id='wall-label' x='180' y='225' text-anchor='middle' font-size='11.5' fill='var(--cds-chart-status-critical)'>dead end — nothing to reply to</text><rect data-claude-anchor='right-bubble' x='440' y='88' width='280' height='100' rx='16' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.5'/><polygon data-claude-anchor='right-tail' points='540,188 570,188 550,208' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.5'/><text data-claude-text-id='right-bubble-l1' x='580' y='120' text-anchor='middle' fill='var(--cds-text-primary)'>I think we should go to the beach,</text><text data-claude-text-id='right-bubble-l2' x='580' y='138' text-anchor='middle' fill='var(--cds-text-primary)'>because the water's warmer than</text><text data-claude-text-id='right-bubble-l3' x='580' y='156' text-anchor='middle' fill='var(--cds-text-primary)'>the lake, even with a longer drive.</text><path data-claude-anchor='reply-arrow' d='M580 208L580 235' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.5' marker-end='url(#reason-arrow)'/><rect data-claude-anchor='reply-bubble' x='460' y='241' width='240' height='70' rx='14' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='reply-l1' x='580' y='271' text-anchor='middle' fill='var(--cds-text-primary)'>Okay — but is warm water</text><text data-claude-text-id='reply-l2' x='580' y='289' text-anchor='middle' fill='var(--cds-text-primary)'>worth a longer drive?</text><text data-claude-text-id='bottom-note' x='380' y='326' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>the second version turns a disagreement into something solvable</text></svg>",
+                         real_life_text='In a debate class or an argumentative-writing unit, this is graded directly as "supporting your claim with reasoning" — the same move that makes a text message disagreement productive instead of a dead end.')
     db.add(c21)
     db.flush()
-    c21.quiz = add_quiz(db, "chapter", CHAPTER_11_1_QUESTIONS, chapter_id=c21.id)
 
-    c22 = models.Chapter(module_id=m11.id, order_index=2, title="Running Your Own Retrospective",
-                          video_url="https://www.youtube.com/watch?v=R1vskiVDwl4",
-                          lesson_content="After a mistake, a real retrospective names specifically what happened, "
-                          "why it happened, and one concrete change for next time -- not a vague 'I'll just try "
-                          "harder.' Using the 5 Whys from Week 2 helps dig past the first surface explanation to "
-                          "find what actually caused the mistake. A good retrospective turns a bad feeling into "
-                          "one specific, useful lesson instead of just moving on.")
+    c22 = models.Chapter(module_id=m11.id, order_index=2,
+                         title='Active Listening',
+                         video_url='https://www.youtube.com/watch?v=R1vskiVDwl4',
+                         lesson_content='The term "active listening" comes from psychologist Carl Rogers\'s work: instead of listening while mentally preparing your response, you listen to understand the other person\'s point well enough that you could restate it back to them accurately. This is a practical, learnable skill, not just a nice idea — most disagreements involve two people who never actually confirmed they understood what the other one was saying. (The backing here is a clinical-practice tradition rather than a controlled experiment — still the standard reference for the term.)\n\nA simple test for whether you were actually listening or just waiting for your turn: can you state the other person\'s point in a way they\'d recognize as fair, before you say anything about why you disagree? Most people skip this step entirely and jump straight to their counterargument, which means two people can spend ten minutes disagreeing about positions neither one has actually heard correctly. The habit is simple to practice even though it feels awkward at first: after someone makes a point, say back a short version of it — "so what you\'re saying is..." — and let them correct it if you got it wrong, before you respond with your own view. This single step resolves a surprising number of arguments on the spot, because it often turns out the two people were never actually disagreeing about the same thing.',
+                         visualize_description="On the left, the listener's thought is already a rebuttal that doesn't match what the speaker said. On the right, the listener's thought is an exact mirror of the speaker's point — that's the whole goal.",
+                         visualize_notes="Nothing about the speaker changes between the two panels. The only difference is what's happening inside the listener's head.",
+                         visualize_svg="<svg viewBox='0 0 760 320' role='img' aria-label='The goal is a thought that mirrors the speaker, not one drafting a reply' font-size='13'><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>The goal is a thought that mirrors the speaker, not one drafting a reply</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Active listening, in one picture</text><text data-claude-text-id='left-group-label' x='190' y='100' text-anchor='middle' font-size='12.5' font-weight='700' fill='var(--cds-chart-status-critical)'>Not listening</text><rect data-claude-anchor='speaker-bubble-left' x='10' y='120' width='160' height='70' rx='12' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='sp-left-l1' x='90' y='148' text-anchor='middle' fill='var(--cds-text-primary)'>Point: push the</text><text data-claude-text-id='sp-left-l2' x='90' y='166' text-anchor='middle' fill='var(--cds-text-primary)'>deadline back</text><line x1='90' y1='190' x2='90' y2='215' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><rect data-claude-anchor='speaker-box-left' x='30' y='215' width='120' height='50' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='speaker-left-name' x='90' y='245' text-anchor='middle' fill='var(--cds-text-primary)'>Speaker</text><rect data-claude-anchor='listener-bubble-left' x='190' y='120' width='160' height='70' rx='12' fill='none' stroke='var(--cds-chart-status-critical)' stroke-width='1.25'/><text data-claude-text-id='li-left-l1' x='270' y='148' text-anchor='middle' fill='var(--cds-text-primary)'>My reply: that's</text><text data-claude-text-id='li-left-l2' x='270' y='166' text-anchor='middle' fill='var(--cds-text-primary)'>not fair to the team</text><line x1='270' y1='190' x2='270' y2='215' stroke='var(--cds-chart-status-critical)' stroke-width='1.25'/><rect data-claude-anchor='listener-box-left' x='210' y='215' width='120' height='50' rx='8' fill='none' stroke='var(--cds-chart-status-critical)' stroke-width='1.25'/><text data-claude-text-id='listener-left-name' x='270' y='245' text-anchor='middle' fill='var(--cds-text-primary)'>Listener</text><text data-claude-text-id='right-group-label' x='570' y='100' text-anchor='middle' font-size='12.5' font-weight='700' fill='var(--cds-chart-status-good)'>Active listening</text><rect data-claude-anchor='speaker-bubble-right' x='390' y='120' width='160' height='70' rx='12' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='sp-right-l1' x='470' y='148' text-anchor='middle' fill='var(--cds-text-primary)'>Point: push the</text><text data-claude-text-id='sp-right-l2' x='470' y='166' text-anchor='middle' fill='var(--cds-text-primary)'>deadline back</text><line x1='470' y1='190' x2='470' y2='215' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><rect data-claude-anchor='speaker-box-right' x='410' y='215' width='120' height='50' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='speaker-right-name' x='470' y='245' text-anchor='middle' fill='var(--cds-text-primary)'>Speaker</text><rect data-claude-anchor='listener-bubble-right' x='570' y='120' width='160' height='70' rx='12' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><text data-claude-text-id='li-right-l1' x='650' y='148' text-anchor='middle' fill='var(--cds-text-primary)'>Point: push the</text><text data-claude-text-id='li-right-l2' x='650' y='166' text-anchor='middle' fill='var(--cds-text-primary)'>deadline back</text><line x1='650' y1='190' x2='650' y2='215' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><rect data-claude-anchor='listener-box-right' x='590' y='215' width='120' height='50' rx='8' fill='none' stroke='var(--cds-chart-status-good)' stroke-width='1.25'/><text data-claude-text-id='listener-right-name' x='650' y='245' text-anchor='middle' fill='var(--cds-text-primary)'>Listener</text><text data-claude-text-id='bottom-note' x='380' y='300' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>the listener's thought exactly mirrors the speaker's point — that's the goal</text></svg>",
+                         real_life_text="In group projects and debate class, restating the other side's point accurately before responding is both a listening skill and an argument-strengthening one — it's also the single habit that resolves the most team conflicts before they escalate.")
     db.add(c22)
     db.flush()
-    c22.quiz = add_quiz(db, "chapter", CHAPTER_11_2_QUESTIONS, chapter_id=c22.id)
 
-    a11 = models.Assignment(module_id=m11.id, title="Mistake Retrospective",
-                             description="Pick a recent mistake or failure (a bad grade, a missed deadline, "
-                             "something that didn't work). Write what happened, use the 5 Whys to find the "
-                             "specific reason it happened, and name one concrete change for next time.")
+    a11 = models.Assignment(module_id=m11.id, title='Disagree, With Reasoning',
+                            description='Write a short text or email disagreeing with someone about something small, stating your reasoning ("I think X, because Y matters more than Z here") instead of just your conclusion.')
     db.add(a11)
     db.flush()
     add_quiz(db, "module", MODULE_11_EXAM_QUESTIONS, module_id=m11.id, max_retakes=2)
 
     # ---- Module 12 ----
-    m12 = models.Module(course_id=course.id, week_number=12, title="Becoming Your Own Teacher")
+    m12 = models.Module(course_id=course.id, week_number=12, title='Putting it together')
     db.add(m12)
     db.flush()
 
-    c23 = models.Chapter(module_id=m12.id, order_index=1, title="Putting the Pieces Together",
-                          video_url="https://www.youtube.com/watch?v=1mLQFm3wEfw",
-                          lesson_content="This course's ideas -- spaced repetition and active recall, asking good "
-                          "questions, learning gaps and goals, reading and note-taking, memory tricks, checking "
-                          "evidence, spotting reasoning traps, breaking down problems, focus habits, feedback, and "
-                          "learning from mistakes -- work best as one connected system, not a list of separate "
-                          "tricks. Active recall and spaced repetition reinforce each other directly; the 5 Whys "
-                          "supports both problem-solving and honest retrospectives. Seeing the connections is what "
-                          "makes the whole course more useful than any single piece of it.")
+    c23 = models.Chapter(module_id=m12.id, order_index=1,
+                         title='Applying the Toolkit',
+                         video_url='https://www.youtube.com/watch?v=1mLQFm3wEfw',
+                         lesson_content='Students pick one real decision in front of them and run it through the course\'s toolkit: name the facts, opinions and assumptions in play (Week 4), ask the 5 Whys to find the real problem (Week 5), check for the biases most likely to distort this specific decision (Week 7), and name the tradeoff honestly instead of pretending there\'s a single right answer (Week 8). The point isn\'t a "correct" decision — it\'s using the tools on something that actually matters to the student, not a hypothetical.\n\nRunning all four tools on one decision in sequence works better than using them in isolation, because each one catches something the others miss. Separating facts from opinions and assumptions (Week 4) stops you from treating a guess as settled; the 5 Whys (Week 5) gets you past the first symptom to the actual problem; the bias check (Week 7) catches the ways you\'re likely to be fooling yourself specifically on this decision, not biases in general; and naming the tradeoff honestly (Week 8) stops you from pretending the choice is easier than it is. Applied to something real — not a worksheet example — the toolkit tends to surface at least one thing the student hadn\'t noticed: an assumption they\'d been treating as fact, a problem one layer deeper than the one they started with, or a tradeoff they\'d been avoiding naming out loud.',
+                         visualize_description='One real decision sits at the center. Four tools from earlier weeks — facts vs. assumptions, the 5 Whys, a bias check, and naming the tradeoff — all point into it from different directions.',
+                         visualize_notes="None of these four tools is new. What's new is running all four on the same decision, on purpose, instead of picking whichever one happens to come to mind.",
+                         visualize_svg="<svg viewBox='0 0 760 420' role='img' aria-label='Four tools aimed at one real decision' font-size='13'><defs><marker id='toolkit-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='var(--cds-chart-axis)'/></marker></defs><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Four tools, aimed at one real decision</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Applying the toolkit (Weeks 4, 5, 7, 8)</text><g data-claude-anchor='arrows' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'><path d='M380 100L380 178' marker-end='url(#toolkit-arrow)'/><path d='M380 320L380 242' marker-end='url(#toolkit-arrow)'/><path d='M580 210L452 210' marker-end='url(#toolkit-arrow)'/><path d='M180 210L308 210' marker-end='url(#toolkit-arrow)'/></g><g data-claude-anchor='center-box'><rect x='310' y='180' width='140' height='60' rx='8' fill='var(--cds-chart-categorical-1)' fill-opacity='0.12' stroke='var(--cds-chart-categorical-1)' stroke-width='2'/><text data-claude-text-id='center-name' x='380' y='214' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Your real decision</text></g><g data-claude-anchor='tool-north'><rect x='300' y='40' width='160' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='north-l1' x='380' y='64' text-anchor='middle' fill='var(--cds-text-primary)'>Facts vs.</text><text data-claude-text-id='north-l2' x='380' y='82' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>assumptions (Wk 4)</text></g><g data-claude-anchor='tool-east'><rect x='580' y='180' width='160' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='east-name' x='660' y='214' text-anchor='middle' fill='var(--cds-text-primary)'>5 Whys (Week 5)</text></g><g data-claude-anchor='tool-south'><rect x='300' y='320' width='160' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='south-l1' x='380' y='344' text-anchor='middle' fill='var(--cds-text-primary)'>Bias check</text><text data-claude-text-id='south-l2' x='380' y='362' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>(Week 7)</text></g><g data-claude-anchor='tool-west'><rect x='20' y='180' width='160' height='60' rx='8' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><text data-claude-text-id='west-l1' x='100' y='204' text-anchor='middle' fill='var(--cds-text-primary)'>Name the</text><text data-claude-text-id='west-l2' x='100' y='222' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>tradeoff (Wk 8)</text></g><text data-claude-text-id='bottom-note' x='380' y='400' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>the same four tools work on any real decision, not just this course</text></svg>",
+                         real_life_text='This chapter is the synthesis — the same four-tool toolkit applies whether the decision in front of you is a class schedule, a college major, or a job offer years from now.')
     db.add(c23)
     db.flush()
-    c23.quiz = add_quiz(db, "chapter", CHAPTER_12_1_QUESTIONS, chapter_id=c23.id)
 
-    c24 = models.Chapter(module_id=m12.id, order_index=2, title="Updating Your Learning Plan",
-                          lesson_content="A learning plan written once in Week 3 and never revisited misses the "
-                          "chance to improve with everything learned since. Becoming your own teacher means taking "
-                          "deliberate, ongoing control of how you learn -- revising your plan as you learn more "
-                          "about how you learn, instead of treating it as a one-time assignment. Checking in on "
-                          "your own system a month later, the same way you'd run a retrospective on a mistake, is "
-                          "what keeps the plan actually useful.")
+    c24 = models.Chapter(module_id=m12.id, order_index=2,
+                         title='Your Own Learning System',
+                         video_url=None,
+                         lesson_content='Text lesson/reflection: students write their own one-page learning system using the course\'s throughline — Close it, Link it, Own it, Struggle, Encore. Push 5, Hold 3 — no video by design. This final exercise is itself an exercise in metacognition: thinking about your own thinking, which research consistently identifies as one of the strongest predictors of long-term learning success. Students who plan, monitor, and reflect on their own learning process outperform those who only consume content, regardless of raw ability — which is the whole point of a course that teaches how to learn rather than one more subject to memorize.\n\nWriting the system down matters more than it might seem: a vague sense of "I should probably review more" almost never survives contact with a busy week, while a specific written line — "every Sunday, I do one Push 5/Hold 3 check and restate the week\'s hardest idea out loud" — is something you can actually notice yourself skipping, and therefore actually fix. The point of this final page isn\'t to produce something impressive; it\'s to produce something you\'ll actually reopen in a month, which is why it should be short, specific, and written in your own words rather than copied from the course. A one-page system you wrote yourself and will actually use beats a perfect one you\'ll never look at again.',
+                         visualize_description="A compass needle always settles back on the center — your own learning system. The eight points around the rim are the whole course's throughline, compressed to single words.",
+                         visualize_notes="None of the eight words is meant to be memorized from this picture. The point is that the page exists at all, and that you'll actually open it again.",
+                         visualize_svg="<svg viewBox='0 0 760 500' role='img' aria-label='Eight reminders arranged around a compass, pointing back to your own learning system' font-size='13'><text data-claude-text-id='title' x='24' y='28' font-size='15' font-weight='600' fill='var(--cds-text-primary)'>Eight reminders, one compass face, always pointing back to your system</text><text data-claude-text-id='subtitle' x='24' y='48' font-size='11.5' fill='var(--cds-text-secondary)'>Your learning system, in one picture</text><circle data-claude-anchor='compass-rim' cx='380' cy='280' r='140' fill='none' stroke='var(--cds-chart-axis)' stroke-width='1.25'/><polygon data-claude-anchor='needle-north' points='380,220 372,270 388,270' fill='var(--cds-chart-categorical-1)'/><polygon data-claude-anchor='needle-south' points='380,340 372,290 388,290' fill='var(--cds-chart-axis)'/><circle data-claude-anchor='hub' cx='380' cy='280' r='50' fill='var(--cds-chart-categorical-1)' fill-opacity='0.12' stroke='var(--cds-chart-categorical-1)' stroke-width='2'/><text data-claude-text-id='hub-l1' x='380' y='276' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>Your learning</text><text data-claude-text-id='hub-l2' x='380' y='292' text-anchor='middle' font-weight='600' fill='var(--cds-text-primary)'>system</text><text data-claude-text-id='dir-n' x='380' y='115' text-anchor='middle' fill='var(--cds-text-primary)'>Close it</text><text data-claude-text-id='dir-ne' x='497' y='163' text-anchor='middle' fill='var(--cds-text-primary)'>Link it</text><text data-claude-text-id='dir-e' x='545' y='284' text-anchor='middle' fill='var(--cds-text-primary)'>Own it</text><text data-claude-text-id='dir-se' x='497' y='397' text-anchor='middle' fill='var(--cds-text-primary)'>Struggle</text><text data-claude-text-id='dir-s' x='380' y='445' text-anchor='middle' fill='var(--cds-text-primary)'>Encore</text><text data-claude-text-id='dir-sw' x='263' y='397' text-anchor='middle' fill='var(--cds-text-primary)'>Push 5</text><text data-claude-text-id='dir-w' x='215' y='284' text-anchor='middle' fill='var(--cds-text-primary)'>Hold 3</text><text data-claude-text-id='dir-nw' x='263' y='163' text-anchor='middle' fill='var(--cds-text-primary)'>Review</text><text data-claude-text-id='bottom-note' x='380' y='480' text-anchor='middle' font-size='11.5' fill='var(--cds-text-secondary)'>one page, written in your own words, that you'll actually reopen</text></svg>",
+                         real_life_text='This is the whole point of the course — the same one-page system transfers to every subject and every stage, from a 9th-grade class to college and beyond, because it was never really about any one subject.')
     db.add(c24)
     db.flush()
-    c24.quiz = add_quiz(db, "chapter", CHAPTER_12_2_QUESTIONS, chapter_id=c24.id)
 
-    a12 = models.Assignment(module_id=m12.id, title="My Learning System",
-                             description="Write your own one-page 'how I learn' system: the 3-4 techniques from "
-                             "this course you'll actually keep using, and how you'll check in a month whether it's "
-                             "working. Revise your Week 3 learning plan in light of everything you've learned "
-                             "since.")
+    a12 = models.Assignment(module_id=m12.id, title='Full Toolkit Walkthrough',
+                            description='Pick one real decision in front of you right now. Run it through the toolkit: name facts/opinions/assumptions (Week 4), ask the 5 Whys on the real problem (Week 5), check for bias (Week 7), and name the tradeoff honestly (Week 8). Write up what you decided and why.')
     db.add(a12)
     db.flush()
     add_quiz(db, "module", MODULE_12_EXAM_QUESTIONS, module_id=m12.id, max_retakes=2)

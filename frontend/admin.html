@@ -496,9 +496,20 @@ async function renderChapterEditor(chapterId) {
   <div class="card">
     <p class="module-title">${esc(chapter.title)}</p>
     <input type="text" id="ch-title" value="${esc(chapter.title)}" placeholder="Title">
+    <label class="quiet">Lesson</label>
     <textarea id="ch-content">${esc(chapter.lesson_content)}</textarea>
+    <label class="quiet">Visualize It — description</label>
+    <textarea id="ch-vdesc" placeholder="What the diagram shows">${esc(chapter.visualize_description || "")}</textarea>
+    <label class="quiet">Visualize It — notes (optional)</label>
+    <textarea id="ch-vnotes" placeholder="A follow-up point about the diagram">${esc(chapter.visualize_notes || "")}</textarea>
+    <label class="quiet">Visualize It — diagram (a complete &lt;svg ...&gt; string, optional)</label>
+    <textarea id="ch-vsvg" placeholder="&lt;svg viewBox=&quot;0 0 760 280&quot; ...&gt;...&lt;/svg&gt;">${esc(chapter.visualize_svg || "")}</textarea>
+    <label class="quiet">What It Looks Like in Real Life</label>
+    <textarea id="ch-reallife" placeholder="A concrete example of this chapter's idea in an everyday situation">${esc(chapter.real_life_text || "")}</textarea>
+    <label class="quiet">Video URL (optional, shown near the end of the chapter)</label>
+    <input type="text" id="ch-video" value="${esc(chapter.video_url || "")}" placeholder="https://www.youtube.com/watch?v=...">
     <div id="ch-result"></div>
-    <button class="secondary" onclick="saveChapter(${chapterId})">Save lesson</button>
+    <button class="secondary" onclick="saveChapter(${chapterId})">Save</button>
   </div>`;
 
   if (chapter.quiz) {
@@ -526,11 +537,22 @@ async function renderChapterEditor(chapterId) {
 async function saveChapter(chapterId) {
   const title = document.getElementById("ch-title").value.trim();
   const lesson_content = document.getElementById("ch-content").value.trim();
+  const visualize_description = document.getElementById("ch-vdesc").value.trim();
+  const visualize_notes = document.getElementById("ch-vnotes").value.trim();
+  const visualize_svg = document.getElementById("ch-vsvg").value.trim();
+  const real_life_text = document.getElementById("ch-reallife").value.trim();
+  const video_url = document.getElementById("ch-video").value.trim();
   const box = document.getElementById("ch-result");
   try {
     await api(`/admin/chapters/${chapterId}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, lesson_content }),
+      body: JSON.stringify({
+        title, lesson_content, video_url: video_url || null,
+        visualize_description: visualize_description || null,
+        visualize_notes: visualize_notes || null,
+        visualize_svg: visualize_svg || null,
+        real_life_text: real_life_text || null,
+      }),
     });
     box.innerHTML = `<div class="result pass">Saved.</div>`;
   } catch (e) {
