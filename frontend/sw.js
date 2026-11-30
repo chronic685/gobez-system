@@ -12,7 +12,11 @@
 // v4: new Learning Mode lesson/quiz layout in index.html (the page is cache-first,
 //     so returning devices only pick up a changed index.html when this name changes).
 // v5: optional lesson video embed in index.html.
-const SHELL_CACHE ="gobez-shell-v5";
+// v6: curriculum rewrite -- chapters split into separate lesson/visualize/
+//     real-life/video pages, per-chapter quiz pill removed, exam-only
+//     assessment (no chapter quizzes). Needed again because index.html
+//     changed but its own cache-first fetch can't see that on its own.
+const SHELL_CACHE ="gobez-shell-v6";
 const DATA_CACHE = "gobez-data-v2";
 
 const SHELL_FILES = [
